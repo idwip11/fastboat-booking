@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pilih Metode Pembayaran | FastBoat</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .payment-container {
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        
+        .payment-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+        .payment-header h1 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .payment-header p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .payment-body {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: 0 0 var(--radius) var(--radius);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .payment-section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 1rem;
+        }
+
+        /* Accordion Styles */
+        .payment-accordion {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+        
+        .accordion-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.5rem;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: var(--transition);
+            border-bottom: 1px solid transparent;
+        }
+        .accordion-header:hover {
+            background: #f1f5f9;
+        }
+        .accordion-header.active {
+            background: #e0f2fe;
+            border-bottom: 1px solid #bae6fd;
+        }
+        .accordion-header .title {
+            font-weight: 600;
+            color: var(--primary-color);
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .accordion-header .title i {
+            font-size: 1.2rem;
+            width: 24px;
+            text-align: center;
+        }
+        .accordion-header .chevron {
+            transition: transform 0.3s ease;
+            color: #94a3b8;
+        }
+        .accordion-header.active .chevron {
+            transform: rotate(180deg);
+            color: var(--primary-color);
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: white;
+        }
+        .accordion-content.open {
+            max-height: 500px;
+        }
+
+        /* Payment Option Items */
+        .payment-option {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .payment-option:last-child {
+            border-bottom: none;
+        }
+        .payment-option:hover {
+            background: #f8fafc;
+        }
+        .payment-option.selected {
+            background: #ecfdf5;
+            border-left: 3px solid #10b981;
+        }
+        
+        .payment-option input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 1rem;
+            accent-color: var(--primary-color);
+        }
+        
+        .payment-option-info {
+            flex: 1;
+        }
+        .payment-option-info .name {
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0.25rem;
+        }
+        .payment-option-info .fee {
+            font-size: 0.8rem;
+            color: #ef4444;
+            font-weight: 500;
+        }
+        .payment-option-info .desc {
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        
+        .payment-option-logo {
+            width: 50px;
+            height: 30px;
+            object-fit: contain;
+            margin-left: 1rem;
+        }
+
+        /* QRIS Direct Option */
+        .qris-direct {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .qris-direct:hover, .qris-direct.selected {
+            background: #ecfdf5;
+            border-color: #10b981;
+        }
+        .qris-direct input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 1rem;
+            accent-color: var(--primary-color);
+        }
+        .qris-direct .info {
+            flex: 1;
+        }
+        .qris-direct .info .name {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        .qris-direct .info .desc {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        /* Terms Section */
+        .terms-section {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 2px solid #e2e8f0;
+        }
+        .terms-title {
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 1rem;
+        }
+        .terms-list {
+            font-size: 0.85rem;
+            color: #475569;
+            line-height: 1.8;
+            padding-left: 1.25rem;
+        }
+        .terms-list li {
+            margin-bottom: 0.5rem;
+        }
+        .terms-list strong {
+            color: var(--text-dark);
+        }
+
+        .terms-checkbox {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+        }
+        .terms-checkbox input {
+            width: 20px;
+            height: 20px;
+            margin-top: 2px;
+            accent-color: var(--primary-color);
+        }
+        .terms-checkbox label {
+            font-size: 0.9rem;
+            color: var(--text-dark);
+        }
+
+        /* Footer Actions */
+        .payment-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #e2e8f0;
+        }
+        .total-display {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        .total-display span {
+            font-size: 0.85rem;
+            color: #64748b;
+            font-weight: 400;
+        }
+        
+        .btn-pay {
+            background: var(--secondary-color);
+            color: white;
+            padding: 1rem 2.5rem;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-pay:hover {
+            background: var(--primary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3);
+        }
+        .btn-pay:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="main-header" style="position: relative;">
+        <div class="container">
+            <nav class="nav-flex">
+                <a href="index.html" class="logo">Fast<span>Boat</span></a>
+                <div class="nav-links">
+                    <a href="index.html">Beranda</a>
+                    <a href="schedule.html">Jadwal</a>
+                    <a href="my-tickets.html">Tiket Saya</a>
+                    <a href="#">Hubungi Kami</a>
+                    <div id="auth-menu">
+                        <a href="login.html" class="btn-nav-login" id="loginBtn"><i class="fas fa-user"></i> Masuk</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="payment-container">
+        <div class="payment-header">
+            <h1><i class="fas fa-credit-card"></i> Pilih Metode Pembayaran</h1>
+            <p id="booking-summary-text">Loading...</p>
+        </div>
+
+        <div class="payment-body">
+            <div class="payment-section-title">Metode Pembayaran</div>
+
+            <!-- Bank Transfer Accordion -->
+            <div class="payment-accordion">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <div class="title">
+                        <i class="fas fa-university"></i>
+                        Bank Transfer (Virtual Account)
+                    </div>
+                    <i class="fas fa-chevron-down chevron"></i>
+                </div>
+                <div class="accordion-content">
+                    <label class="payment-option" onclick="selectPayment('bca', this)">
+                        <input type="radio" name="payment" value="bca">
+                        <div class="payment-option-info">
+                            <div class="name">Bank BCA</div>
+                            <div class="fee">Biaya Admin: Rp 4.000</div>
+                            <div class="desc">Pembayaran via ATM, Mobile Banking, atau Internet Banking BCA</div>
+                        </div>
+                    </label>
+                    <label class="payment-option" onclick="selectPayment('mandiri', this)">
+                        <input type="radio" name="payment" value="mandiri">
+                        <div class="payment-option-info">
+                            <div class="name">Bank Mandiri</div>
+                            <div class="fee">Biaya Admin: Rp 4.000</div>
+                            <div class="desc">Pembayaran via ATM, Livin' by Mandiri, atau Internet Banking</div>
+                        </div>
+                    </label>
+                    <label class="payment-option" onclick="selectPayment('bni', this)">
+                        <input type="radio" name="payment" value="bni">
+                        <div class="payment-option-info">
+                            <div class="name">Bank BNI</div>
+                            <div class="fee">Biaya Admin: Rp 4.000</div>
+                            <div class="desc">Pembayaran via ATM, BNI Mobile, atau Internet Banking</div>
+                        </div>
+                    </label>
+                    <label class="payment-option" onclick="selectPayment('bri', this)">
+                        <input type="radio" name="payment" value="bri">
+                        <div class="payment-option-info">
+                            <div class="name">Bank BRI</div>
+                            <div class="fee">Biaya Admin: Rp 4.000</div>
+                            <div class="desc">Pembayaran via ATM, BRImo, atau Internet Banking</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- E-Money Accordion -->
+            <div class="payment-accordion">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <div class="title">
+                        <i class="fas fa-wallet"></i>
+                        E-Money / E-Wallet
+                    </div>
+                    <i class="fas fa-chevron-down chevron"></i>
+                </div>
+                <div class="accordion-content">
+                    <label class="payment-option" onclick="selectPayment('gopay', this)">
+                        <input type="radio" name="payment" value="gopay">
+                        <div class="payment-option-info">
+                            <div class="name">GoPay</div>
+                            <div class="fee">Biaya Admin: Rp 2.500 + 2%</div>
+                            <div class="desc">Pembayaran melalui aplikasi Gojek atau GoPay</div>
+                        </div>
+                    </label>
+                    <label class="payment-option" onclick="selectPayment('ovo', this)">
+                        <input type="radio" name="payment" value="ovo">
+                        <div class="payment-option-info">
+                            <div class="name">OVO</div>
+                            <div class="fee">Biaya Admin: Rp 2.500 + 2%</div>
+                            <div class="desc">Pembayaran melalui aplikasi OVO</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- QRIS Direct -->
+            <label class="qris-direct" onclick="selectPayment('qris', this)">
+                <input type="radio" name="payment" value="qris">
+                <div class="info">
+                    <div class="name"><i class="fas fa-qrcode"></i> QRIS</div>
+                    <div class="desc">Scan QR menggunakan aplikasi e-wallet atau mobile banking manapun</div>
+                </div>
+            </label>
+
+            <!-- Terms & Conditions -->
+            <div class="terms-section">
+                <div class="terms-title"><i class="fas fa-file-contract"></i> Syarat dan Ketentuan</div>
+                <ul class="terms-list">
+                    <li>Pastikan <strong>DATA PENUMPANG</strong> dan <strong>DATA KENDARAAN</strong> yang tercantum di isi sesuai dengan <strong>ID PENUMPANG</strong> dan <strong>NO. STNK KENDARAAN</strong> yang masih berlaku.</li>
+                    <li>Bagi <strong>PENUMPANG</strong> yang melanggar aturan keselamatan selama di kapal seperti: <strong>MABUK, OVER KAPASITAS DAN OBAT-OBATAN</strong>, yang bersangkutan <strong>WAJIB</strong> menerima sanksi (ditertibkan oleh yang berwenang) dan akan bertanggungjawab <strong>SURAT PERNYATAAN PERTANGGUNGJAWABAN JAWABAN TERSANDAR</strong> pada saat check-in.</li>
+                    <li>Untuk tiket KENDARAAN (<strong>4 WHEELS</strong>) dari yang tercantum <strong>SKEP RENTAL, TIDAK DIBENARKAN</strong> jika tidak melakukan pembatalan minimal berapa hari PT. FastBoat Utama telah mempunyai anda keterangan dengan ketentuan Rp xxx,xxx di atas.</li>
+                    <li><strong>BOARDING PASS</strong> yang sudah tercetak tidak bisa dikembalikan.</li>
+                    <li>Pelanggan yang melakukan kesederhan maksimal di <strong>TERMINAL PENUMPANG</strong> sekurang-kurangnya <strong>60 menit</strong> sebelum keberangkatan jadwal kapal dan bagi pelanggan tiket yang berakhir masa <strong>PRE &amp; Re</strong> (Reschedule) memiliki tarif <strong>6 hari/jam</strong> setelum keberangkatan jadwal kapal sudah banyak di <strong>PELABUHAN KEBERANGKATAN</strong>.</li>
+                    <li>Bisa perbandingan <strong>ASURANSI</strong> untuk <strong>PENUMPANG</strong>: Mencakup Cacat Tetap / Cacat Total / Biaya Perawatan Kpp hingga (Biaya PIK 10 Mandiri / Saya Terbatas ini Komunikasi 50rb / Biaya untuk Keracunan 7.5jt adalah keputusan pihak yang batas aset untuk).</li>
+                    <li>Bila <strong>ASURANSI</strong> untuk <strong>KENDARAAN</strong>: (G/k R Poin / G/kr 42 BOW / G/kr 5 POV + W/DCB / G/kr 5 ROAD) All New Raize 2032 (jika dilempar kos yang tidak tersedia nil sama di sandar)</li>
+                    <li>Apabila anda ingat memberikan chat aplikasi untuk menghubungi anda, maka anda dapat mengantisipsi tidak atau mesin cabang PT. FastBoat Utama terdekat.</li>
+                </ul>
+
+                <div class="terms-checkbox">
+                    <input type="checkbox" id="agree-terms">
+                    <label for="agree-terms">Dengan ini saya setuju dan mematuhi <strong>syarat dan ketentuan</strong> perjalanan penyebrangan pelayaran yang dibuat oleh PT. FastBoat Utama.</label>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="payment-actions">
+                <div class="total-display">
+                    <span>Total Pembayaran:</span><br>
+                    <span id="total-amount">Rp 0</span>
+                </div>
+                <button class="btn-pay" id="btn-pay" disabled onclick="processPayment()">
+                    <i class="fas fa-lock"></i> Bayar Sekarang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedPayment = null;
+        let bookingData = {};
+        let paymentData = {};
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load booking data
+            bookingData = JSON.parse(localStorage.getItem('bookingData')) || {};
+            paymentData = JSON.parse(localStorage.getItem('paymentData')) || {};
+            
+            if (!bookingData.scheduleId) {
+                alert('Data booking tidak ditemukan. Silakan ulangi pemesanan.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Update summary
+            const quantity = parseInt(bookingData.quantity) || 1;
+            const price = parseInt(bookingData.price) || 0;
+            const total = price * quantity;
+            
+            document.getElementById('booking-summary-text').textContent = 
+                `${bookingData.from} → ${bookingData.to} | ${bookingData.shipName} | ${quantity} Penumpang`;
+            
+            document.getElementById('total-amount').textContent = 
+                `Rp ${new Intl.NumberFormat('id-ID').format(total)}`;
+
+            // Terms checkbox listener
+            document.getElementById('agree-terms').addEventListener('change', updatePayButton);
+        });
+
+        function toggleAccordion(header) {
+            const content = header.nextElementSibling;
+            const isOpen = content.classList.contains('open');
+            
+            // Close all accordions
+            document.querySelectorAll('.accordion-content').forEach(c => c.classList.remove('open'));
+            document.querySelectorAll('.accordion-header').forEach(h => h.classList.remove('active'));
+            
+            // Open clicked one if it was closed
+            if (!isOpen) {
+                content.classList.add('open');
+                header.classList.add('active');
+            }
+        }
+
+        function selectPayment(method, element) {
+            selectedPayment = method;
+            
+            // Remove selected class from all
+            document.querySelectorAll('.payment-option, .qris-direct').forEach(el => {
+                el.classList.remove('selected');
+            });
+            
+            // Add selected class
+            if (element.classList.contains('payment-option') || element.classList.contains('qris-direct')) {
+                element.classList.add('selected');
+            }
+            
+            // Check the radio
+            const radio = element.querySelector('input[type="radio"]');
+            if (radio) radio.checked = true;
+            
+            updatePayButton();
+        }
+
+        function updatePayButton() {
+            const agreed = document.getElementById('agree-terms').checked;
+            const btn = document.getElementById('btn-pay');
+            
+            if (selectedPayment && agreed) {
+                btn.disabled = false;
+            } else {
+                btn.disabled = true;
+            }
+        }
+
+        function processPayment() {
+            const btn = document.getElementById('btn-pay');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+            btn.disabled = true;
+            
+            // Bank transfer methods
+            const bankMethods = ['bca', 'mandiri', 'bni', 'bri'];
+            
+            if (bankMethods.includes(selectedPayment)) {
+                // Save selected bank and redirect to instructions page
+                localStorage.setItem('selectedBank', selectedPayment);
+                window.location.href = 'payment-instructions.html';
+                return;
+            }
+            
+            // For other methods (e-money, QRIS), proceed to API
+            const fullPayload = {
+                ...paymentData,
+                paymentMethod: selectedPayment
+            };
+
+            fetch('/api/bookings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(fullPayload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.bookingCode) {
+                    localStorage.removeItem('paymentData');
+                    window.location.href = 'success.html?code=' + data.bookingCode;
+                } else {
+                    alert('Booking gagal: ' + (data.error || 'Unknown error'));
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-lock"></i> Bayar Sekarang';
+                }
+            })
+            .catch(err => {
+                alert('Error: ' + err.message);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-lock"></i> Bayar Sekarang';
+            });
+        }
+
+        // Auth check
+        (function() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const authMenu = document.getElementById('auth-menu');
+            if (user && authMenu) {
+                authMenu.innerHTML = `
+                    <div class="user-menu">
+                        <div class="user-info-group">
+                            <span class="user-name">${user.name}</span>
+                            <span class="user-email">${user.email}</span>
+                        </div>
+                        <a href="#" onclick="logout()" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    </div>
+                `;
+            }
+        })();
+
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

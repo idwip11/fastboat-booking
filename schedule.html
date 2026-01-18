@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Available Schedules | Lombok Fast Boat</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .header-bg {
+            background-color: var(--primary-color);
+            padding-top: 80px;
+            padding-bottom: 2rem;
+            color: white;
+            margin-bottom: 2rem;
+        }
+        .schedule-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+        .route-summary {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            backdrop-filter: blur(5px);
+        }
+        .route-info h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .route-date {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+        
+        /* Table Styles */
+        .jadwal-section {
+            background: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 3rem;
+        }
+
+        .jadwal-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .schedule-table thead {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .schedule-table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-bottom: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .schedule-table th:last-child {
+            text-align: center;
+        }
+
+        .schedule-table tbody tr {
+            border-bottom: 1px solid #e2e8f0;
+            transition: var(--transition);
+        }
+
+        .schedule-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .schedule-table td {
+            padding: 1.2rem 1rem;
+            color: var(--text-dark);
+        }
+
+        .boat-name-cell {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .time-cell {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-dark);
+        }
+
+        .price-cell {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+        }
+
+        .seat-selector {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .seat-input {
+            width: 60px;
+            padding: 0.4rem;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .action-cell {
+            text-align: center;
+        }
+
+        .btn-pesan {
+            background: var(--secondary-color);
+            color: white;
+            padding: 0.6rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-pesan:hover {
+            background: var(--primary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 168, 232, 0.3);
+        }
+
+        .loading-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            color: #cbd5e0;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .schedule-table {
+                font-size: 0.85rem;
+            }
+
+            .schedule-table th,
+            .schedule-table td {
+                padding: 0.8rem 0.5rem;
+            }
+
+            .jadwal-header {
+                font-size: 0.95rem;
+                padding: 0.8rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="main-header" style="position: relative;">
+        <div class="container">
+            <nav class="nav-flex">
+                <a href="index.html" class="logo">Fast<span>Boat</span></a>
+                <div class="nav-links">
+                    <a href="index.html">Beranda</a>
+                    <a href="#" class="active" style="color: var(--secondary-color);">Jadwal</a>
+                    <a href="my-tickets.html">Tiket Saya</a>
+                    <a href="#">Hubungi Kami</a>
+                    <div id="auth-menu">
+                        <a href="login.html" class="btn-nav-login" id="loginBtn"><i class="fas fa-user"></i> Masuk</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Results Header -->
+    <div class="header-bg">
+        <div class="schedule-container">
+            <div class="route-summary">
+                <div class="route-info">
+                    <h2 id="route-display">Lombok <i class="fas fa-arrow-right" style="font-size: 1rem; opacity: 0.7; margin: 0 10px;"></i> Sumbawa</h2>
+                    <div class="route-date" id="date-display"><i class="far fa-calendar"></i> &nbsp; Memuat...</div>
+                </div>
+                <div>
+                   <a href="index.html" style="color: white; text-decoration: underline; font-size: 0.9rem;">Ubah Pencarian</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="schedule-container">
+        <div id="results-container">
+            <div class="loading-state">
+                <i class="fas fa-spinner fa-spin fa-2x"></i><br><br>Memuat Jadwal...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const from = params.get('from');
+            const to = params.get('to');
+            const date = params.get('date');
+            
+            // Declare dateObj at the top level so it's accessible in fetch callback
+            let dateObj = null;
+            
+            // Update Header
+            if (from && to) {
+                document.getElementById('route-display').innerHTML = `${from} <i class="fas fa-arrow-right" style="font-size: 1rem; opacity: 0.7; margin: 0 10px;"></i> ${to}`;
+            }
+            if (date) {
+                dateObj = new Date(date);
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                document.getElementById('date-display').innerHTML = `<i class="far fa-calendar"></i> &nbsp; ${dateObj.toLocaleDateString('id-ID', options)}`;
+            }
+
+            // Fetch Data from API
+            fetch(`/api/schedules?from=${from}&to=${to}&date=${date}`)
+                .then(response => response.json())
+                .then(data => {
+                    const container = document.getElementById('results-container');
+                    container.innerHTML = '';
+
+                    if (data.length === 0) {
+                        container.innerHTML = `
+                            <div class="empty-state">
+                                <i class="fas fa-ship"></i>
+                                <h3>Maaf, jadwal tidak ditemukan.</h3>
+                                <p style="color: var(--text-light); margin-top: 0.5rem;">Silakan coba tanggal atau rute lain.</p>
+                            </div>`;
+                        return;
+                    }
+
+                    // Group schedules by route
+                    const scheduleHTML = `
+                        <div class="jadwal-section">
+                            <div class="jadwal-header">
+                                <span>${from} → ${to}</span>
+                                <span>${dateObj ? dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</span>
+                            </div>
+                            <table class="schedule-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nama Kapal</th>
+                                        <th>Keberangkatan</th>
+                                        <th>Kedatangan</th>
+                                        <th>Harga</th>
+                                        <th>Jumlah</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.map(schedule => {
+                                        const formattedPrice = new Intl.NumberFormat('id-ID').format(schedule.price);
+                                        return `
+                                        <tr>
+                                            <td class="boat-name-cell">${schedule.ship_name}</td>
+                                            <td class="time-cell">${schedule.departure_time.slice(0, 5)}</td>
+                                            <td class="time-cell">${schedule.arrival_time.slice(0, 5)}</td>
+                                            <td class="price-cell">${formattedPrice}</td>
+                                            <td>
+                                                <div class="seat-selector">
+                                                    <input type="number" class="seat-input" value="1" min="1" max="10" id="seat-${schedule.id}">
+                                                    <span style="font-size: 0.85rem; color: var(--text-light);">orang</span>
+                                                </div>
+                                            </td>
+                                            <td class="action-cell">
+                                                <button class="btn-pesan" onclick="selectTicket(${schedule.id}, '${schedule.ship_name}', ${schedule.price}, '${schedule.departure_time.slice(0, 5)}')">
+                                                    Pesan
+                                                </button>
+                                            </td>
+                                        </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                    container.innerHTML = scheduleHTML;
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById('results-container').innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-exclamation-triangle" style="color: #f59e0b;"></i>
+                            <h3>Gagal memuat data</h3>
+                            <p style="color: var(--text-light); margin-top: 0.5rem;">Pastikan server backend berjalan.</p>
+                        </div>`;
+                });
+        });
+
+        function selectTicket(scheduleId, shipName, price, departureTime) {
+            const seatInput = document.getElementById(`seat-${scheduleId}`);
+            const quantity = parseInt(seatInput.value) || 1;
+            
+            const params = new URLSearchParams(window.location.search);
+            const bookingData = {
+                scheduleId: scheduleId,
+                shipName: shipName,
+                price: price,
+                time: departureTime,
+                quantity: quantity,
+                totalPrice: price * quantity,
+                date: params.get('date'),
+                from: params.get('from'),
+                to: params.get('to')
+            };
+            
+            localStorage.setItem('bookingData', JSON.stringify(bookingData));
+            window.location.href = 'booking.html';
+        }
+
+        // Auth check
+        (function() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const authMenu = document.getElementById('auth-menu');
+            if (user && authMenu) {
+                authMenu.innerHTML = `
+                    <div class="user-menu">
+                        <div class="user-info-group">
+                            <span class="user-name">${user.name}</span>
+                            <span class="user-email">${user.email}</span>
+                        </div>
+                        <a href="#" onclick="logout()" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    </div>
+                `;
+            }
+        })();
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            sessionStorage.removeItem('authToken');
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>

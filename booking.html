@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Passenger Details | Lombok Fast Boat</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .split-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+            margin-bottom: 4rem;
+        }
+        
+        .section-header {
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 1rem;
+        }
+        .section-header h2 {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+        }
+
+        .booking-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            padding: 2rem;
+        }
+
+        .passenger-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        /* Summary Sidebar */
+        .booking-summary {
+            background: var(--white);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            padding: 2rem;
+            height: fit-content;
+            border: 1px solid #e2e8f0;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .summary-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+            color: var(--text-dark);
+        }
+        .summary-row span:last-child {
+            font-weight: 600;
+        }
+        .total-row {
+            border-top: 2px dashed #e2e8f0;
+            padding-top: 1rem;
+            margin-top: 1rem;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--secondary-color);
+        }
+
+        .btn-confirm {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--secondary-color);
+            color: white;
+            font-weight: 700;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            margin-top: 1.5rem;
+            transition: var(--transition);
+        }
+        .btn-confirm:hover {
+            background-color: var(--primary-color);
+        }
+
+        @media (max-width: 768px) {
+            .split-layout {
+                grid-template-columns: 1fr;
+            }
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Checkbox Styling */
+        .checkbox-container {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .checkbox-container input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+        .checkmark {
+            height: 20px;
+            width: 20px;
+            background-color: #eee;
+            border-radius: 4px;
+            position: relative;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .checkbox-container:hover input ~ .checkmark {
+            background-color: #ccc;
+        }
+        .checkbox-container input:checked ~ .checkmark {
+            background-color: var(--secondary-color);
+        }
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+        }
+        .checkbox-container input:checked ~ .checkmark:after {
+            display: block;
+        }
+        .checkbox-container .checkmark:after {
+            left: 7px;
+            top: 3px;
+            width: 5px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 3px 3px 0;
+            transform: rotate(45deg);
+        }
+        
+        .pax-header {
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--text-dark);
+            background: #f8fafc;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border-left: 4px solid var(--secondary-color);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="main-header" style="position: relative;">
+        <div class="container">
+            <nav class="nav-flex">
+                <a href="index.html" class="logo">Fast<span>Boat</span></a>
+                <div class="nav-links">
+                    <a href="index.html">Beranda</a>
+                    <a href="schedule.html">Jadwal</a>
+                    <a href="my-tickets.html">Tiket Saya</a>
+                    <a href="#">Hubungi Kami</a>
+                    <div id="auth-menu">
+                        <a href="login.html" class="btn-nav-login" id="loginBtn"><i class="fas fa-user"></i> Masuk</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <div class="split-layout">
+            <!-- Form Section -->
+            <div class="main-content">
+                <div class="booking-card">
+                    <!-- DATA PEMESAN SECTION -->
+                    <div class="section-header">
+                        <h2><i class="fas fa-user-tie"></i> Data Pemesan</h2>
+                    </div>
+                    
+                    <form class="passenger-form" id="bookingForm">
+                        <div class="input-row">
+                            <div class="form-group">
+                                <label class="form-label">Nama Pemesan</label>
+                                <input type="text" class="form-input" id="booker-name" placeholder="Nama Lengkap" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-input" id="booker-email" placeholder="email@contoh.com" required>
+                            </div>
+                        </div>
+                        <div class="input-row">
+                            <div class="form-group">
+                                <label class="form-label">Nomor Telepon / WhatsApp</label>
+                                <input type="tel" class="form-input" id="booker-phone" placeholder="+62..." required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Nomor KTP / Paspor</label>
+                                <input type="text" class="form-input" id="booker-id" placeholder="Nomor Identitas" required>
+                            </div>
+                        </div>
+                        
+                        <!-- JADIKAN DATA PENUMPANG BUTTON -->
+                        <div style="margin: 1.5rem 0; text-align: center;">
+                            <button type="button" class="btn-secondary" onclick="copyBookerToPassengers()" style="background: var(--secondary-color); color: white; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; transition: var(--transition);">
+                                <i class="fas fa-copy"></i> Jadikan Data Penumpang
+                            </button>
+                        </div>
+
+                        <!-- DATA PENUMPANG SECTION -->
+                        <div class="section-header" style="margin-top: 2rem; border-top: 2px solid #e2e8f0; padding-top: 1.5rem;">
+                            <h2><i class="fas fa-users"></i> Data Penumpang</h2>
+                        </div>
+                        
+                        <div id="passenger-forms-container">
+                            <!-- Dynamic passenger forms will be injected here -->
+                        </div>
+                        
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label class="form-label">Permintaan Khusus (Opsional)</label>
+                            <textarea class="form-input" id="special-request" rows="3" placeholder="Ada kebutuhan khusus?"></textarea>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 1.5rem; background: #f0f9ff; padding: 1rem; border-radius: 8px; border: 1px solid #bae6fd;">
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="whatsapp-notify" checked>
+                                <span class="checkmark"></span>
+                                <div>
+                                    <span style="font-weight: 600; color: var(--primary-color);">Kirim notifikasi WhatsApp</span>
+                                    <div style="font-size: 0.85rem; color: #64748b;">E-tiket dan konfirmasi akan dikirim ke nomor WhatsApp di atas setelah pembayaran.</div>
+                                </div>
+                            </label>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Summary Sidebar -->
+            <!-- ... (Keeping sidebar as is, will update via JS) ... -->
+
+
+            <!-- Summary Sidebar -->
+            <div class="sidebar">
+                <div class="booking-summary">
+                    <div class="summary-title">Ringkasan Pesanan</div>
+                    
+                    <div class="summary-row">
+                        <span>Rute</span>
+                        <span>Kayangan -> Poto Tano</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Tanggal</span>
+                        <span id="summary-date">Hari Ini</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Kapal</span>
+                        <span>Ocean Express I</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Penumpang</span>
+                        <span>1 Orang</span>
+                    </div>
+                    
+                    <div class="summary-row total-row">
+                        <span>Total</span>
+                        <span>IDR 150.000</span>
+                    </div>
+
+                    <button type="button" class="btn-confirm" onclick="processBooking()">
+                        Konfirmasi & Bayar
+                    </button>
+                    <p style="font-size: 0.8rem; color: #718096; margin-top: 1rem; text-align: center;">
+                        <i class="fas fa-lock"></i> Pembayaran Aman
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <script>
+        // AUTH GUARD: Redirect to login if not authenticated
+        // AUTH GUARD & UI UPDATE
+        (function() {
+            const token = localStorage.getItem('authToken');
+            
+            // 1. Guard
+            if (!token) {
+                sessionStorage.setItem('redirectAfterLogin', 'booking.html');
+                window.location.href = 'login.html';
+                return; // Stop execution
+            }
+
+            // 2. Update UI
+            try {
+                const user = JSON.parse(localStorage.getItem('user'));
+                const authMenu = document.getElementById('auth-menu');
+                if (user && authMenu) {
+                    authMenu.innerHTML = `
+                        <div class="user-menu">
+                            <div class="user-info-group">
+                                <span class="user-name">${user.name}</span>
+                                <span class="user-email">${user.email}</span>
+                            </div>
+                            <a href="#" onclick="logout()" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                        </div>
+                    `;
+                }
+            } catch (e) {
+                console.error('Error updating auth UI:', e);
+            }
+        })();
+
+        // Retrieve booking data
+        let bookingData = {};
+        try {
+            bookingData = JSON.parse(localStorage.getItem('bookingData'));
+        } catch (e) {
+            console.error('No booking data found');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+             if (!bookingData) {
+                alert('Data booking tidak ditemukan. Silakan ulangi pencarian.');
+                window.location.href = 'index.html';
+                return;
+             }
+
+             const quantity = parseInt(bookingData.quantity) || 1;
+             const price = parseInt(bookingData.price) || 0;
+             const totalPrice = price * quantity;
+                
+                // Update Summary
+                const summaryHtml = `
+                    <div class="summary-row">
+                        <span>Rute</span>
+                        <span>${bookingData.from} → ${bookingData.to}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Tanggal</span>
+                        <span id="summary-date">${new Date(bookingData.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                    </div>
+
+                    <div class="summary-row" style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; margin: 1rem 0; flex-direction: column; gap: 0.5rem;">
+                        <div style="display: flex; justify-content: space-between; font-weight: 600; color: var(--primary-color);">
+                            <span>${bookingData.time}</span>
+                            <i class="fas fa-arrow-right" style="font-size: 0.8rem; color: #94a3b8; align-self: center;"></i>
+                            <span>${(() => {
+                                const [hours, minutes] = bookingData.time.split(':');
+                                let arrHours = parseInt(hours) + 3;
+                                if (arrHours >= 24) arrHours -= 24;
+                                return `${String(arrHours).padStart(2, '0')}:${minutes}`;
+                            })()}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #64748b;">
+                            <span>${bookingData.from}</span>
+                            <span>${bookingData.to}</span>
+                        </div>
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Kapal</span>
+                        <span>${bookingData.shipName}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Penumpang</span>
+                        <span>${quantity} Orang</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Harga Satuan</span>
+                        <span>${new Intl.NumberFormat('id-ID').format(bookingData.price)}</span>
+                    </div>
+                    
+                    <div class="summary-row total-row">
+                        <span>Total Pembayaran</span>
+                        <span>${new Intl.NumberFormat('id-ID').format(totalPrice)}</span>
+                    </div>
+                `;
+                
+                // Replace summary content
+                const summaryContainer = document.querySelector('.booking-summary');
+                const summaryTitle = summaryContainer.querySelector('.summary-title');
+                const btn = summaryContainer.querySelector('.btn-confirm');
+
+                // Remove middle children
+                while (summaryTitle.nextElementSibling !== btn) {
+                    summaryTitle.nextElementSibling.remove();
+                }
+
+                // Insert new rows
+                summaryTitle.insertAdjacentHTML('afterend', summaryHtml);
+                
+                // Render Passenger Forms
+                try {
+                    renderPassengerForms(quantity);
+                } catch (err) {
+                    alert('Error rendering forms: ' + err.message);
+                    console.error(err);
+                }
+        });
+
+        function renderPassengerForms(quantity) {
+            const container = document.getElementById('passenger-forms-container');
+            container.innerHTML = '';
+
+            for (let i = 1; i <= quantity; i++) {
+                const paxHtml = `
+                    <div class="passenger-item" id="pax-form-${i}" style="margin-bottom: 1.5rem; padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid var(--secondary-color);">
+                        <div style="font-weight: 600; color: var(--primary-color); margin-bottom: 0.75rem;">
+                            <i class="fas fa-user"></i> Penumpang ${i}
+                        </div>
+                        <div class="input-row" style="display: flex; gap: 1rem; align-items: flex-end;">
+                            <div class="form-group" style="width: 120px; flex-shrink: 0;">
+                                <label class="form-label">Titel</label>
+                                <select class="form-input pax-title" name="title_${i}" style="padding: 0.75rem; cursor: pointer;">
+                                    <option value="Tuan">Tuan</option>
+                                    <option value="Nyonya">Nyonya</option>
+                                    <option value="Nona">Nona</option>
+                                    <option value="Anak">Anak</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <label class="form-label">Nama Lengkap</label>
+                                <input type="text" class="form-input pax-name" name="name_${i}" placeholder="Nama Lengkap sesuai identitas" required>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', paxHtml);
+            }
+        }
+
+        // Copy Booker Data to All Passengers
+        function copyBookerToPassengers() {
+            const bookerName = document.getElementById('booker-name').value;
+            if (!bookerName) {
+                alert('Silakan isi Nama Pemesan terlebih dahulu.');
+                return;
+            }
+            
+            const passengerNames = document.querySelectorAll('.pax-name');
+            passengerNames.forEach(input => {
+                input.value = bookerName;
+            });
+            
+            // Quick visual feedback
+            const btn = event.target.closest('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check"></i> Data Disalin!';
+            btn.style.background = '#22c55e';
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.background = 'var(--secondary-color)';
+            }, 1500);
+        }
+
+        function togglePassengerForms() {
+            const isChecked = document.getElementById('identity-for-all').checked;
+            const quantity = bookingData.quantity || 1;
+            
+            for (let i = 2; i <= quantity; i++) {
+                const formDiv = document.getElementById(`pax-form-${i}`);
+                const inputs = formDiv.querySelectorAll('input');
+                
+                if (isChecked) {
+                    formDiv.style.opacity = '0.5';
+                    formDiv.style.pointerEvents = 'none';
+                    inputs.forEach(input => input.required = false);
+                } else {
+                    formDiv.style.opacity = '1';
+                    formDiv.style.pointerEvents = 'auto';
+                    inputs.forEach(input => input.required = true);
+                }
+            }
+        }
+
+        function processBooking() {
+            const form = document.getElementById('bookingForm');
+            if(form.reportValidity()) {
+                const btn = document.querySelector('.btn-confirm');
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+                btn.disabled = true;
+
+                // Collect Booker Data
+                const bookerName = document.getElementById('booker-name').value;
+                const bookerEmail = document.getElementById('booker-email').value;
+                const bookerPhone = document.getElementById('booker-phone').value;
+                const bookerId = document.getElementById('booker-id').value;
+                const whatsappNotify = document.getElementById('whatsapp-notify').checked;
+                const specialRequest = document.getElementById('special-request').value;
+                
+                // Collect Passenger Data
+                const quantity = parseInt(bookingData.quantity) || 1;
+                const passengers = [];
+                
+                for (let i = 1; i <= quantity; i++) {
+                    const title = document.querySelector(`[name="title_${i}"]`).value;
+                    const name = document.querySelector(`[name="name_${i}"]`).value;
+                    passengers.push({ title, name });
+                }
+                
+                // Prepare API Payload
+                const payload = {
+                    scheduleId: bookingData.scheduleId,
+                    name: bookerName,
+                    email: bookerEmail,
+                    phone: bookerPhone,
+                    id: bookerId,
+                    pax: quantity,
+                    whatsapp: whatsappNotify,
+                    specialRequest: specialRequest,
+                    passengers: passengers
+                };
+
+                // Save to localStorage and redirect to payment page
+                localStorage.setItem('paymentData', JSON.stringify(payload));
+                window.location.href = 'payment.html';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            sessionStorage.removeItem('authToken');
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petunjuk Pembayaran | FastBoat</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .instructions-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .breadcrumb {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-bottom: 1rem;
+        }
+        .breadcrumb a {
+            color: var(--secondary-color);
+            text-decoration: none;
+        }
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        /* Progress Steps */
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+        .progress-steps::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: #e2e8f0;
+            z-index: 0;
+        }
+        .step {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            flex: 1;
+        }
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 0.5rem;
+            font-weight: 600;
+        }
+        .step.completed .step-number {
+            background: var(--secondary-color);
+            color: white;
+        }
+        .step.active .step-number {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.2);
+        }
+        .step-label {
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        .step.active .step-label,
+        .step.completed .step-label {
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+
+        /* Main Card */
+        .instructions-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .instructions-header {
+            background: linear-gradient(135deg, var(--primary-color), #1e3a5f);
+            color: white;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .instructions-header h1 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .instructions-header .subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        .instructions-header .deadline {
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        .countdown-box {
+            text-align: center;
+            background: rgba(255,255,255,0.15);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+        }
+        .countdown-box .label {
+            font-size: 0.75rem;
+            opacity: 0.9;
+            margin-bottom: 0.25rem;
+        }
+        .countdown-box .time {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fbbf24;
+        }
+
+        .instructions-body {
+            padding: 2rem;
+        }
+
+        .toggle-hint {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+            color: #0369a1;
+        }
+
+        /* Payment Details Table */
+        .payment-details {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .detail-row {
+            display: flex;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+        .detail-label {
+            width: 180px;
+            background: #f8fafc;
+            padding: 0.875rem 1rem;
+            font-weight: 500;
+            color: #475569;
+            border-right: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+        .detail-value {
+            flex: 1;
+            padding: 0.875rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .detail-value.highlight {
+            font-weight: 700;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+        .detail-value .copy-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .detail-value .copy-btn:hover {
+            background: var(--primary-color);
+        }
+
+        /* Bank Logo */
+        .bank-logo {
+            width: 80px;
+            height: auto;
+            object-fit: contain;
+        }
+
+        /* Notes Section */
+        .notes-section {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+        }
+        .notes-section h3 {
+            color: #92400e;
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+        }
+        .notes-section ul {
+            margin: 0;
+            padding-left: 1.25rem;
+            font-size: 0.85rem;
+            color: #78350f;
+            line-height: 1.8;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            justify-content: center;
+        }
+        .btn-action {
+            padding: 0.875rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-primary {
+            background: var(--secondary-color);
+            color: white;
+        }
+        .btn-primary:hover {
+            background: var(--primary-color);
+        }
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #475569;
+        }
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="main-header" style="position: relative;">
+        <div class="container">
+            <nav class="nav-flex">
+                <a href="index.html" class="logo">Fast<span>Boat</span></a>
+                <div class="nav-links">
+                    <a href="index.html">Beranda</a>
+                    <a href="schedule.html">Jadwal</a>
+                    <a href="my-tickets.html">Tiket Saya</a>
+                    <a href="#">Hubungi Kami</a>
+                    <div id="auth-menu">
+                        <a href="login.html" class="btn-nav-login" id="loginBtn"><i class="fas fa-user"></i> Masuk</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="instructions-container">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="index.html">Beranda</a> / <a href="my-tickets.html">Pesanan Saya</a> / Petunjuk Pembayaran
+        </div>
+
+        <!-- Progress Steps -->
+        <div class="progress-steps">
+            <div class="step completed">
+                <div class="step-number"><i class="fas fa-check"></i></div>
+                <div class="step-label">1. Cari Jadwal</div>
+            </div>
+            <div class="step completed">
+                <div class="step-number"><i class="fas fa-check"></i></div>
+                <div class="step-label">2. Isi Data</div>
+            </div>
+            <div class="step active">
+                <div class="step-number">3</div>
+                <div class="step-label">3. Bayar</div>
+            </div>
+            <div class="step">
+                <div class="step-number">4</div>
+                <div class="step-label">4. Cetak</div>
+            </div>
+        </div>
+
+        <!-- Main Card -->
+        <div class="instructions-card">
+            <div class="instructions-header">
+                <div>
+                    <h1><i class="fas fa-file-invoice-dollar"></i> Petunjuk Pembayaran</h1>
+                    <div class="subtitle">Yth. <strong id="customer-name">Nama Pemesan</strong></div>
+                    <div class="subtitle">Terima kasih, pesanan Anda telah kami terima.</div>
+                    <div class="deadline">Mohon lakukan transfer ke rekening virtual berikut ini sebelum <strong id="deadline-text">Minggu, 19 Jan 2026 16:10</strong></div>
+                </div>
+                <div class="countdown-box">
+                    <div class="label">Sisa Waktu</div>
+                    <div class="time" id="countdown">1 Jam 45m</div>
+                </div>
+            </div>
+
+            <div class="instructions-body">
+                <div class="toggle-hint">
+                    <i class="fas fa-info-circle"></i> Geser Kesamping Tampilan Dibawah Jika Detail Pembayaran Tidak Terlihat
+                </div>
+
+                <div class="payment-details">
+                    <div class="detail-row">
+                        <div class="detail-label">ID Tagihan</div>
+                        <div class="detail-value">
+                            <span id="billing-id">: 657182374476638</span>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Bank</div>
+                        <div class="detail-value">
+                            <span id="bank-name">: BRI</span>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Kode Bank</div>
+                        <div class="detail-value">
+                            <span id="bank-code">: 002</span>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">No. Rekening</div>
+                        <div class="detail-value">
+                            <span id="account-number">: 1234567890123456</span>
+                            <button class="copy-btn" onclick="copyText('1234567890123456')"><i class="fas fa-copy"></i> Salin</button>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Nama</div>
+                        <div class="detail-value">
+                            <span>: PT. FastBoat Utama</span>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Nominal Tagihan</div>
+                        <div class="detail-value">
+                            <span id="base-amount">: Rp 300.000,-</span>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Fee Admin</div>
+                        <div class="detail-value">
+                            <span>: Rp 4.000,-</span>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Total Biaya Admin</div>
+                        <div class="detail-value">
+                            <span>: Rp 4.000,-</span>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label"><strong>Total</strong></div>
+                        <div class="detail-value highlight">
+                            <span id="total-amount">: Rp 304.000,- (transfer tepat sesuai nominal disamping)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="notes-section">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Catatan Penting:</h3>
+                    <ul>
+                        <li>Tiket akan terbit <strong>secara otomatis</strong> saat sistem sudah menerima pembayaran dari Anda.</li>
+                        <li>Anda dapat melihat kembali detail pesanan Anda pada halaman <a href="my-tickets.html"><strong>Pesanan Saya</strong></a>.</li>
+                        <li>Pastikan transfer dengan <strong>nominal yang tepat</strong> agar sistem dapat memverifikasi pembayaran secara otomatis.</li>
+                        <li>Pembayaran yang dilakukan setelah batas waktu akan <strong>dibatalkan secara otomatis</strong>.</li>
+                        <li>Jika mengalami kendala, hubungi Customer Service kami di <strong>0812-3456-7890</strong>.</li>
+                    </ul>
+                </div>
+
+                <div class="action-buttons">
+                    <a href="my-tickets.html" class="btn-action btn-secondary">
+                        <i class="fas fa-list"></i> Lihat Pesanan Saya
+                    </a>
+                    <button class="btn-action btn-primary" onclick="confirmPayment()">
+                        <i class="fas fa-check-circle"></i> Saya Sudah Transfer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Bank data (template - will be replaced with backend data later)
+        const bankData = {
+            bca: { name: 'BCA', code: '014', account: '1234567890', color: '#003D79' },
+            mandiri: { name: 'Mandiri', code: '008', account: '1400012345678', color: '#003366' },
+            bni: { name: 'BNI', code: '009', account: '8800123456789', color: '#F15A22' },
+            bri: { name: 'BRI', code: '002', account: '0012345678901234', color: '#00529C' }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load data from localStorage
+            const bookingData = JSON.parse(localStorage.getItem('bookingData')) || {};
+            const paymentData = JSON.parse(localStorage.getItem('paymentData')) || {};
+            const selectedBank = localStorage.getItem('selectedBank') || 'bri';
+
+            // Update customer name
+            if (paymentData.name) {
+                document.getElementById('customer-name').textContent = paymentData.name;
+            }
+
+            // Update bank info
+            const bank = bankData[selectedBank] || bankData.bri;
+            document.getElementById('bank-name').textContent = `: ${bank.name}`;
+            document.getElementById('bank-code').textContent = `: ${bank.code}`;
+            document.getElementById('account-number').textContent = `: ${bank.account}`;
+
+            // Update amounts
+            const quantity = parseInt(bookingData.quantity) || 1;
+            const price = parseInt(bookingData.price) || 150000;
+            const baseAmount = price * quantity;
+            const adminFee = 4000;
+            const total = baseAmount + adminFee;
+
+            document.getElementById('base-amount').textContent = `: Rp ${new Intl.NumberFormat('id-ID').format(baseAmount)},-`;
+            document.getElementById('total-amount').textContent = `: Rp ${new Intl.NumberFormat('id-ID').format(total)},- (transfer tepat sesuai nominal disamping)`;
+
+            // Set deadline (2 hours from now)
+            const deadline = new Date(Date.now() + 2 * 60 * 60 * 1000);
+            document.getElementById('deadline-text').textContent = deadline.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            // Start countdown
+            startCountdown(deadline);
+        });
+
+        function startCountdown(deadline) {
+            const countdownEl = document.getElementById('countdown');
+            
+            function update() {
+                const now = new Date().getTime();
+                const distance = deadline - now;
+
+                if (distance < 0) {
+                    countdownEl.textContent = 'Kadaluarsa';
+                    countdownEl.style.color = '#ef4444';
+                    return;
+                }
+
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+                countdownEl.textContent = `${hours} Jam ${minutes}m ${seconds}s`;
+            }
+
+            update();
+            setInterval(update, 1000);
+        }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Berhasil disalin: ' + text);
+            });
+        }
+
+        function confirmPayment() {
+            alert('Terima kasih! Kami akan memverifikasi pembayaran Anda. Anda akan menerima notifikasi setelah pembayaran dikonfirmasi.');
+            window.location.href = 'my-tickets.html';
+        }
+
+        // Auth check
+        (function() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const authMenu = document.getElementById('auth-menu');
+            if (user && authMenu) {
+                authMenu.innerHTML = `
+                    <div class="user-menu">
+                        <div class="user-info-group">
+                            <span class="user-name">${user.name}</span>
+                            <span class="user-email">${user.email}</span>
+                        </div>
+                        <a href="#" onclick="logout()" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    </div>
+                `;
+            }
+        })();
+
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

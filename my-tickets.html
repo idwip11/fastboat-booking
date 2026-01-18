@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiket Saya | FastBoat</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .tickets-container {
+            max-width: 1000px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+        }
+        .page-header h1 {
+            font-size: 1.75rem;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+        .page-header p {
+            color: #64748b;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 0;
+        }
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: none;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition);
+        }
+        .tab-btn:hover {
+            color: var(--primary-color);
+        }
+        .tab-btn.active {
+            color: var(--primary-color);
+        }
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--secondary-color);
+            border-radius: 3px 3px 0 0;
+        }
+        .tab-btn .badge {
+            background: #ef4444;
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: 0.5rem;
+        }
+
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Ticket Card */
+        .ticket-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 1rem;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            transition: var(--transition);
+        }
+        .ticket-card:hover {
+            box-shadow: var(--shadow);
+            transform: translateY(-2px);
+        }
+
+        .ticket-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            background: linear-gradient(135deg, var(--primary-color), #1e3a5f);
+            color: white;
+        }
+        .ticket-header .route {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .ticket-header .code {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .ticket-body {
+            padding: 1.5rem;
+        }
+        .ticket-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+        .ticket-info-item {
+            text-align: center;
+        }
+        .ticket-info-item .label {
+            font-size: 0.75rem;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+        .ticket-info-item .value {
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .ticket-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .status-pending {
+            background: #fef3c7;
+            color: #d97706;
+        }
+        .status-confirmed {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+        .status-completed {
+            background: #e0e7ff;
+            color: #4f46e5;
+        }
+        .status-cancelled {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .ticket-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .btn-action {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+        }
+        .btn-pay {
+            background: var(--secondary-color);
+            color: white;
+        }
+        .btn-pay:hover {
+            background: var(--primary-color);
+        }
+        .btn-detail {
+            background: #e2e8f0;
+            color: #475569;
+        }
+        .btn-detail:hover {
+            background: #cbd5e1;
+        }
+        .btn-download {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+        .btn-download:hover {
+            background: #bfdbfe;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #64748b;
+        }
+        .empty-state i {
+            font-size: 4rem;
+            color: #cbd5e1;
+            margin-bottom: 1rem;
+        }
+        .empty-state h3 {
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+        }
+        .empty-state p {
+            margin-bottom: 1.5rem;
+        }
+        .empty-state .btn-cta {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background: var(--secondary-color);
+            color: white;
+            border-radius: 8px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+        .empty-state .btn-cta:hover {
+            background: var(--primary-color);
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #64748b;
+        }
+        .loading i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: var(--secondary-color);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="main-header" style="position: relative;">
+        <div class="container">
+            <nav class="nav-flex">
+                <a href="index.html" class="logo">Fast<span>Boat</span></a>
+                <div class="nav-links">
+                    <a href="index.html">Beranda</a>
+                    <a href="schedule.html">Jadwal</a>
+                    <a href="my-tickets.html" class="active">Tiket Saya</a>
+                    <a href="#">Hubungi Kami</a>
+                    <div id="auth-menu">
+                        <a href="login.html" class="btn-nav-login" id="loginBtn"><i class="fas fa-user"></i> Masuk</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="tickets-container">
+        <div class="page-header">
+            <h1><i class="fas fa-ticket-alt"></i> Tiket Saya</h1>
+            <p>Kelola semua pesanan tiket Anda di sini</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('pending')">
+                <i class="fas fa-clock"></i> Menunggu Pembayaran
+                <span class="badge" id="pending-count" style="display: none;">0</span>
+            </button>
+            <button class="tab-btn" onclick="switchTab('confirmed')">
+                <i class="fas fa-check-circle"></i> Tiket Aktif
+            </button>
+            <button class="tab-btn" onclick="switchTab('history')">
+                <i class="fas fa-history"></i> Riwayat
+            </button>
+        </div>
+
+        <!-- Pending Payment Tab -->
+        <div class="tab-content active" id="tab-pending">
+            <div class="loading" id="loading-pending">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Memuat data...</p>
+            </div>
+            <div id="pending-tickets"></div>
+        </div>
+
+        <!-- Confirmed Tickets Tab -->
+        <div class="tab-content" id="tab-confirmed">
+            <div class="loading" id="loading-confirmed">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Memuat data...</p>
+            </div>
+            <div id="confirmed-tickets"></div>
+        </div>
+
+        <!-- History Tab -->
+        <div class="tab-content" id="tab-history">
+            <div class="loading" id="loading-history">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Memuat data...</p>
+            </div>
+            <div id="history-tickets"></div>
+        </div>
+    </div>
+
+    <script>
+        let allBookings = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check auth
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            loadBookings();
+        });
+
+        async function loadBookings() {
+            try {
+                const token = localStorage.getItem('authToken');
+                const response = await fetch('/api/my-bookings', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Gagal memuat data');
+                }
+                
+                allBookings = await response.json();
+                renderAllTabs();
+                
+            } catch (error) {
+                console.error('Error loading bookings:', error);
+                // Show empty state for all tabs
+                renderEmptyState('pending-tickets', 'Tidak ada pesanan menunggu pembayaran');
+                renderEmptyState('confirmed-tickets', 'Belum ada tiket aktif');
+                renderEmptyState('history-tickets', 'Belum ada riwayat pemesanan');
+            } finally {
+                // Hide loading
+                document.querySelectorAll('.loading').forEach(el => el.style.display = 'none');
+            }
+        }
+
+        function renderAllTabs() {
+            const pending = allBookings.filter(b => b.status === 'pending');
+            const confirmed = allBookings.filter(b => b.status === 'confirmed' || b.status === 'paid');
+            const history = allBookings.filter(b => b.status === 'completed' || b.status === 'cancelled');
+
+            // Update pending badge
+            if (pending.length > 0) {
+                const badge = document.getElementById('pending-count');
+                badge.textContent = pending.length;
+                badge.style.display = 'inline';
+            }
+
+            renderTickets('pending-tickets', pending, 'pending');
+            renderTickets('confirmed-tickets', confirmed, 'confirmed');
+            renderTickets('history-tickets', history, 'history');
+        }
+
+        function renderTickets(containerId, tickets, type) {
+            const container = document.getElementById(containerId);
+            
+            if (tickets.length === 0) {
+                let message = '';
+                switch(type) {
+                    case 'pending': message = 'Tidak ada pesanan menunggu pembayaran'; break;
+                    case 'confirmed': message = 'Belum ada tiket aktif'; break;
+                    case 'history': message = 'Belum ada riwayat pemesanan'; break;
+                }
+                renderEmptyState(containerId, message);
+                return;
+            }
+
+            container.innerHTML = tickets.map(ticket => createTicketCard(ticket, type)).join('');
+        }
+
+        function createTicketCard(ticket, type) {
+            const statusClass = getStatusClass(ticket.status);
+            const statusText = getStatusText(ticket.status);
+            
+            const date = new Date(ticket.travel_date || ticket.created_at);
+            const formattedDate = date.toLocaleDateString('id-ID', { 
+                day: 'numeric', 
+                month: 'long', 
+                year: 'numeric' 
+            });
+
+            let actions = '';
+            if (type === 'pending') {
+                actions = `
+                    <button class="btn-action btn-pay" onclick="continuePayment('${ticket.booking_code}')">
+                        <i class="fas fa-credit-card"></i> Bayar Sekarang
+                    </button>
+                `;
+            } else if (type === 'confirmed') {
+                actions = `
+                    <button class="btn-action btn-download" onclick="downloadTicket('${ticket.booking_code}')">
+                        <i class="fas fa-download"></i> Download E-Ticket
+                    </button>
+                `;
+            }
+
+            return `
+                <div class="ticket-card">
+                    <div class="ticket-header">
+                        <div>
+                            <div class="route">${ticket.origin || 'Kayangan'} → ${ticket.destination || 'Poto Tano'}</div>
+                            <div class="code">Kode Booking: ${ticket.booking_code}</div>
+                        </div>
+                        <span class="status-badge ${statusClass}">${statusText}</span>
+                    </div>
+                    <div class="ticket-body">
+                        <div class="ticket-info-grid">
+                            <div class="ticket-info-item">
+                                <div class="label">Tanggal</div>
+                                <div class="value">${formattedDate}</div>
+                            </div>
+                            <div class="ticket-info-item">
+                                <div class="label">Kapal</div>
+                                <div class="value">${ticket.ship_name || 'Ocean Express I'}</div>
+                            </div>
+                            <div class="ticket-info-item">
+                                <div class="label">Penumpang</div>
+                                <div class="value">${ticket.passenger_name}</div>
+                            </div>
+                            <div class="ticket-info-item">
+                                <div class="label">Jumlah</div>
+                                <div class="value">${ticket.pax || 1} Orang</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ticket-footer">
+                        <div>
+                            <span style="color: #64748b; font-size: 0.85rem;">Total:</span>
+                            <strong style="color: var(--primary-color); font-size: 1.1rem;">
+                                Rp ${new Intl.NumberFormat('id-ID').format(ticket.total_price || 150000)}
+                            </strong>
+                        </div>
+                        <div class="ticket-actions">
+                            <button class="btn-action btn-detail" onclick="viewDetail('${ticket.booking_code}')">
+                                <i class="fas fa-eye"></i> Detail
+                            </button>
+                            ${actions}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderEmptyState(containerId, message) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-ticket-alt"></i>
+                    <h3>Tidak Ada Tiket</h3>
+                    <p>${message}</p>
+                    <a href="index.html" class="btn-cta">
+                        <i class="fas fa-search"></i> Cari Tiket Sekarang
+                    </a>
+                </div>
+            `;
+        }
+
+        function getStatusClass(status) {
+            switch(status) {
+                case 'pending': return 'status-pending';
+                case 'confirmed': 
+                case 'paid': return 'status-confirmed';
+                case 'completed': return 'status-completed';
+                case 'cancelled': return 'status-cancelled';
+                default: return 'status-pending';
+            }
+        }
+
+        function getStatusText(status) {
+            switch(status) {
+                case 'pending': return 'Menunggu Pembayaran';
+                case 'confirmed': 
+                case 'paid': return 'Terkonfirmasi';
+                case 'completed': return 'Selesai';
+                case 'cancelled': return 'Dibatalkan';
+                default: return status;
+            }
+        }
+
+        function switchTab(tabName) {
+            // Update buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.closest('.tab-btn').classList.add('active');
+            
+            // Update content
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
+
+        function continuePayment(bookingCode) {
+            // For demo, redirect to payment page
+            alert('Melanjutkan pembayaran untuk booking: ' + bookingCode);
+            // window.location.href = 'payment.html?code=' + bookingCode;
+        }
+
+        function viewDetail(bookingCode) {
+            alert('Detail booking: ' + bookingCode);
+        }
+
+        function downloadTicket(bookingCode) {
+            alert('Mengunduh e-ticket untuk booking: ' + bookingCode);
+        }
+
+        // Auth check
+        (function() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const authMenu = document.getElementById('auth-menu');
+            if (user && authMenu) {
+                authMenu.innerHTML = `
+                    <div class="user-menu">
+                        <div class="user-info-group">
+                            <span class="user-name">${user.name}</span>
+                            <span class="user-email">${user.email}</span>
+                        </div>
+                        <a href="#" onclick="logout()" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    </div>
+                `;
+            }
+        })();
+
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

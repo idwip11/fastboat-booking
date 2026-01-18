@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lombok Fast Boat | Premium Ticketing</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Fallback Hero Background since image gen failed */
+        .hero-section {
+            background: linear-gradient(135deg, #006098 0%, #002b4d 100%);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <header class="main-header">
+        <div class="container">
+            <nav class="nav-flex">
+                <a href="index.html" class="logo">Fast<span>Boat</span></a>
+                <div class="nav-links">
+                    <a href="index.html">Beranda</a>
+                    <a href="schedule.html">Jadwal</a>
+                    <a href="my-tickets.html">Tiket Saya</a>
+                    <a href="#">Hubungi Kami</a>
+                    <div id="auth-menu">
+                        <!-- Dynamic: Login or User Menu -->
+                        <a href="login.html" class="btn-nav-login" id="loginBtn"><i class="fas fa-user"></i> Masuk</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="hero-overlay"></div>
+        <div class="container hero-content">
+            <h1 class="hero-title">Jelajahi Lombok & Sumbawa</h1>
+            <p class="hero-subtitle">Transportasi laut cepat, nyaman, dan terpercaya. Pesan tiket Anda dengan mudah.</p>
+            
+            <!-- Search Widget -->
+            <form class="search-widget">
+                <div class="form-group">
+                    <label for="origin" class="form-label"><i class="fas fa-map-marker-alt"></i> Asal</label>
+                    <select id="origin" class="form-input" required>
+                        <option value="" disabled selected>Pilih Pelabuhan</option>
+                        <option value="Kayangan">Kayangan (Lombok)</option>
+                        <option value="Poto Tano">Poto Tano (Sumbawa)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="destination" class="form-label"><i class="fas fa-location-arrow"></i> Tujuan</label>
+                    <select id="destination" class="form-input" required>
+                        <option value="" disabled selected>Pilih Pelabuhan</option>
+                        <option value="Poto Tano">Poto Tano (Sumbawa)</option>
+                        <option value="Kayangan">Kayangan (Lombok)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="date" class="form-label"><i class="fas fa-calendar-alt"></i> Tanggal Keberangkatan</label>
+                    <input type="date" id="date" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="passengers" class="form-label"><i class="fas fa-user-friends"></i> Penumpang</label>
+                    <select id="passengers" class="form-input">
+                        <option value="1">1 Orang</option>
+                        <option value="2">2 Orang</option>
+                        <option value="3">3 Orang</option>
+                        <option value="4">4+ Orang</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-search">
+                    <i class="fas fa-search"></i> Cari Jadwal
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Info Section -->
+    <section class="info-section">
+        <div class="container">
+            <h2 class="section-title">Mengapa Memilih Kami?</h2>
+            <p class="section-desc">Nikmati perjalanan laut terbaik antara Lombok dan Sumbawa dengan armada premium kami.</p>
+            
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-tachometer-alt"></i></div>
+                    <h3 class="feature-title">Kecepatan Tinggi</h3>
+                    <p>Sampai di tujuan lebih cepat dengan kapal cepat modern kami.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-couch"></i></div>
+                    <h3 class="feature-title">Kenyamanan Premium</h3>
+                    <p>Kabin ber-AC, tempat duduk luas, dan fasilitas di atas kapal.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+                    <h3 class="feature-title">Aman & Terpercaya</h3>
+                    <p>Standar keselamatan tertinggi dan awak kapal bersertifikat.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="script.js"></script>
+    <script>
+        // Check for Google Auth Token in URL
+        (function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const token = urlParams.get('token');
+            const userStr = urlParams.get('user');
+
+            if (token && userStr) {
+                try {
+                    const user = JSON.parse(decodeURIComponent(userStr));
+                    localStorage.setItem('authToken', token);
+                    localStorage.setItem('user', JSON.stringify(user));
+                    
+                    // Clean URL
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                } catch (e) {
+                    console.error('Error parsing user data:', e);
+                }
+            }
+        })();
+
+        // Check auth status and update navbar
+        (function() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const authMenu = document.getElementById('auth-menu');
+            
+            if (user) {
+                authMenu.innerHTML = `
+                    <div class="user-menu">
+                        <div class="user-info-group">
+                            <span class="user-name">${user.name}</span>
+                            <span class="user-email">${user.email}</span>
+                        </div>
+                        <a href="#" onclick="logout()" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    </div>
+                `;
+            }
+        })();
+
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            sessionStorage.removeItem('authToken');
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>

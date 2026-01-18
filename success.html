@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Confirmed | Lombok Fast Boat</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .success-container {
+            min-height: 80vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .success-card {
+            background: var(--white);
+            padding: 3rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            max-width: 500px;
+        }
+        .success-icon {
+            font-size: 5rem;
+            color: #48bb78; /* Green */
+            margin-bottom: 1.5rem;
+        }
+        .order-id {
+            background: #f0fff4;
+            color: #2f855a;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 1.2rem;
+            display: inline-block;
+            margin: 1rem 0;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="success-container">
+        <div class="success-card">
+            <div class="success-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h1 style="color: var(--primary-color);">Pemesanan Berhasil!</h1>
+            <p style="color: var(--text-light); margin: 1rem 0;">Terima kasih telah memesan. E-tiket Anda telah dikirim ke email.</p>
+            
+            <div>Kode Pesanan:</div>
+            <div class="order-id" id="order-code">...</div>
+            
+            <div style="margin-top: 2rem;">
+                <a href="index.html" class="btn-search" style="display: inline-flex;">Kembali ke Beranda</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const code = params.get('code');
+            if(code) {
+                document.getElementById('order-code').innerText = code;
+            }
+        });
+    </script>
+
+
+</body>
+</html>
