@@ -505,22 +505,24 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
             btn.disabled = true;
             
-            // Bank transfer methods
+            // Prepare payload
+            let method = selectedPayment;
             const bankMethods = ['bca', 'mandiri', 'bni', 'bri'];
-            
             if (bankMethods.includes(selectedPayment)) {
-                // Save selected bank and redirect to instructions page
-                localStorage.setItem('selectedBank', selectedPayment);
-                window.location.href = 'payment-instructions.html';
-                return;
+                method = 'Bank Transfer - ' + selectedPayment.toUpperCase();
+            } else if (selectedPayment === 'qris') {
+                method = 'QRIS';
+            } else {
+                method = selectedPayment.charAt(0).toUpperCase() + selectedPayment.slice(1);
             }
-            
-            // For other methods (e-money, QRIS), proceed to API
+
             const fullPayload = {
                 ...paymentData,
-                paymentMethod: selectedPayment
+                paymentMethod: method,
+                travelDate: bookingData.date // Get date from booking info
             };
 
+            // Call API to create booking
             fetch('/api/bookings', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -529,8 +531,17 @@
             .then(res => res.json())
             .then(data => {
                 if (data.bookingCode) {
-                    localStorage.removeItem('paymentData');
-                    window.location.href = 'success.html?code=' + data.bookingCode;
+                    // Success
+                    if (bankMethods.includes(selectedPayment)) {
+                        // For Bank Transfer -> Go to instructions
+                        localStorage.setItem('selectedBank', selectedPayment);
+                        localStorage.setItem('currentBookingCode', data.bookingCode); // Save code for reference
+                        window.location.href = 'payment-instructions.html';
+                    } else {
+                        // For others -> Go to success directly
+                        localStorage.removeItem('paymentData');
+                        window.location.href = 'success.html?code=' + data.bookingCode;
+                    }
                 } else {
                     alert('Booking gagal: ' + (data.error || 'Unknown error'));
                     btn.disabled = false;

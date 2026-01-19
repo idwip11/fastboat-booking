@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal & Kuota | FastBoat Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e3a5f;
+            --secondary: #0f766e;
+            --accent: #14b8a6;
+            --bg: #f1f5f9;
+            --white: #ffffff;
+            --text: #334155;
+            --text-light: #64748b;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #22c55e;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; }
+
+        .sidebar {
+            position: fixed; left: 0; top: 0; width: 250px; height: 100vh;
+            background: var(--primary); color: white; padding: 1.5rem; z-index: 100;
+        }
+        .sidebar-logo { font-size: 1.5rem; font-weight: 800; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-logo span { color: var(--accent); }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li { margin-bottom: 0.5rem; }
+        .sidebar-menu a {
+            display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1rem;
+            color: rgba(255,255,255,0.7); text-decoration: none; border-radius: 8px; transition: all 0.2s;
+        }
+        .sidebar-menu a:hover, .sidebar-menu a.active { background: rgba(255,255,255,0.1); color: white; }
+        .sidebar-menu a.active { background: var(--secondary); }
+        .sidebar-menu i { width: 20px; text-align: center; }
+
+        .main-content { margin-left: 250px; padding: 2rem; }
+
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .topbar h1 { font-size: 1.5rem; color: var(--text); }
+        .btn-logout { background: var(--danger); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-size: 0.875rem; }
+        .btn-add { background: var(--secondary); color: white; border: none; padding: 0.625rem 1.25rem; border-radius: 8px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+        .btn-add:hover { background: var(--accent); }
+
+        .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 1.5rem; }
+        .card-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        .card-header h2 { font-size: 1.1rem; color: var(--text); }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem 1.25rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; font-weight: 600; color: var(--text-light); font-size: 0.75rem; text-transform: uppercase; }
+        td { font-size: 0.875rem; color: var(--text); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f8fafc; }
+
+        .btn-sm { padding: 0.375rem 0.75rem; border-radius: 6px; font-size: 0.75rem; border: none; cursor: pointer; margin-right: 0.25rem; transition: all 0.2s; }
+        .btn-edit { background: #dbeafe; color: #1d4ed8; }
+        .btn-edit:hover { background: #bfdbfe; }
+        .btn-quota { background: #fef3c7; color: #d97706; }
+        .btn-quota:hover { background: #fde68a; }
+        .btn-delete { background: #fee2e2; color: #dc2626; }
+        .btn-delete:hover { background: #fecaca; }
+
+        .quota-bar { display: flex; align-items: center; gap: 0.75rem; }
+        .quota-progress { flex: 1; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; min-width: 80px; }
+        .quota-fill { height: 100%; background: var(--secondary); border-radius: 4px; transition: width 0.3s; }
+        .quota-fill.low { background: var(--danger); }
+        .quota-fill.medium { background: var(--warning); }
+        .quota-text { font-size: 0.75rem; color: var(--text-light); width: 60px; text-align: right; }
+
+        .empty-state { text-align: center; padding: 3rem; color: var(--text-light); }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; border-radius: var(--radius); width: 100%; max-width: 550px; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 1.1rem; }
+        .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-light); }
+        .modal-body { padding: 1.5rem; max-height: 70vh; overflow-y: auto; }
+        .form-group { margin-bottom: 1rem; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .form-label { display: block; font-weight: 600; margin-bottom: 0.5rem; font-size: 0.875rem; color: var(--text); }
+        .form-input, .form-select { width: 100%; padding: 0.75rem 1rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.875rem; }
+        .form-input:focus, .form-select:focus { outline: none; border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1); }
+        .modal-footer { padding: 1rem 1.5rem; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.75rem; }
+        .btn-modal { padding: 0.625rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+        .btn-secondary { background: #e2e8f0; color: var(--text); }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .btn-primary { background: var(--secondary); color: white; }
+        .btn-primary:hover { background: var(--accent); }
+
+        /* Toast */
+        .toast { position: fixed; top: 20px; right: 20px; padding: 1rem 1.5rem; border-radius: 8px; color: white; font-weight: 500; z-index: 2000; animation: slideInRight 0.3s ease; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(100px); } to { opacity: 1; transform: translateX(0); } }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-logo">Fast<span>Boat</span> Admin</div>
+        <ul class="sidebar-menu">
+            <li><a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li><a href="bookings.html"><i class="fas fa-ticket-alt"></i> Kelola Booking</a></li>
+            <li><a href="schedules.html" class="active"><i class="fas fa-calendar-alt"></i> Jadwal & Kuota</a></li>
+            <li><a href="ships.html"><i class="fas fa-ship"></i> Data Kapal</a></li>
+            <li><a href="reports.html"><i class="fas fa-chart-bar"></i> Laporan</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="topbar">
+            <h1><i class="fas fa-calendar-alt"></i> Jadwal & Kuota</h1>
+            <div style="display: flex; gap: 0.5rem;">
+                <button class="btn-add" onclick="openAddModal()"><i class="fas fa-plus"></i> Tambah Jadwal</button>
+                <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+        </div>
+
+        <!-- Schedules Table -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Daftar Jadwal Keberangkatan</h2>
+                <span id="schedule-count" style="color: var(--text-light); font-size: 0.875rem;">0 jadwal</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Kapal</th>
+                        <th>Rute</th>
+                        <th>Jam Berangkat</th>
+                        <th>Harga</th>
+                        <th>Kuota Tersedia</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="schedules-table">
+                    <tr><td colspan="7" class="empty-state"><i class="fas fa-spinner fa-spin"></i> Memuat data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Add/Edit Schedule Modal -->
+    <div class="modal" id="scheduleModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title"><i class="fas fa-calendar-plus"></i> Tambah Jadwal Baru</h3>
+                <button class="modal-close" onclick="closeScheduleModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="schedule-id">
+                <div class="form-group">
+                    <label class="form-label">Kapal *</label>
+                    <select class="form-select" id="schedule-ship">
+                        <option value="">Pilih Kapal...</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Asal *</label>
+                        <select class="form-select" id="schedule-origin">
+                            <option value="">Pilih Pelabuhan Asal...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tujuan *</label>
+                        <select class="form-select" id="schedule-destination">
+                            <option value="">Pilih Pelabuhan Tujuan...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Jam Berangkat *</label>
+                        <input type="time" class="form-input" id="schedule-departure">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Jam Tiba</label>
+                        <input type="time" class="form-input" id="schedule-arrival">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Harga (Rp) *</label>
+                    <input type="number" class="form-input" id="schedule-price" placeholder="Contoh: 150000">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-secondary" onclick="closeScheduleModal()">Batal</button>
+                <button class="btn-modal btn-primary" onclick="saveSchedule()"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Quota Modal -->
+    <div class="modal" id="quotaModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-users"></i> Edit Kuota</h3>
+                <button class="modal-close" onclick="closeQuotaModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Jadwal</label>
+                    <input type="text" class="form-input" id="modal-schedule-info" readonly style="background: #f8fafc;">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Kapasitas Total</label>
+                        <input type="number" class="form-input" id="modal-capacity" placeholder="100">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Terisi</label>
+                        <input type="number" class="form-input" id="modal-booked" placeholder="25">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-secondary" onclick="closeQuotaModal()">Batal</button>
+                <button class="btn-modal btn-primary" onclick="saveQuota()"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal" id="deleteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle" style="color: var(--danger);"></i> Konfirmasi Hapus</h3>
+                <button class="modal-close" onclick="closeDeleteModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Apakah Anda yakin ingin menghapus jadwal ini?</p>
+                <p id="delete-schedule-info" style="font-weight: 600; margin-top: 0.5rem;"></p>
+                <p style="color: var(--text-light); font-size: 0.875rem; margin-top: 0.5rem;">Tindakan ini tidak dapat dibatalkan.</p>
+                <input type="hidden" id="delete-schedule-id">
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-secondary" onclick="closeDeleteModal()">Batal</button>
+                <button class="btn-modal" style="background: var(--danger); color: white;" onclick="confirmDelete()"><i class="fas fa-trash"></i> Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if (!localStorage.getItem('adminToken')) window.location.href = 'index.html';
+
+        let currentScheduleId = null;
+        let isEditMode = false;
+        let shipsData = [];
+        let portsData = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadDropdownData();
+            loadSchedules();
+        });
+
+        async function loadDropdownData() {
+            const token = localStorage.getItem('adminToken');
+            try {
+                const [shipsRes, portsRes] = await Promise.all([
+                    fetch('/api/admin/ships', { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch('/api/admin/ports', { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+                shipsData = await shipsRes.json();
+                portsData = await portsRes.json();
+                
+                populateDropdowns();
+            } catch (err) {
+                console.error('Error loading dropdown data:', err);
+            }
+        }
+
+        function populateDropdowns() {
+            const shipSelect = document.getElementById('schedule-ship');
+            const originSelect = document.getElementById('schedule-origin');
+            const destSelect = document.getElementById('schedule-destination');
+            
+            shipSelect.innerHTML = '<option value="">Pilih Kapal...</option>' + 
+                shipsData.map(s => `<option value="${s.id}">${s.name} (${s.capacity} orang)</option>`).join('');
+            
+            const portOptions = '<option value="">Pilih Pelabuhan...</option>' + 
+                portsData.map(p => `<option value="${p.id}">${p.name} (${p.location})</option>`).join('');
+            originSelect.innerHTML = portOptions;
+            destSelect.innerHTML = portOptions;
+        }
+
+        async function loadSchedules() {
+            const token = localStorage.getItem('adminToken');
+            
+            try {
+                const res = await fetch('/api/admin/schedules', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const schedules = await res.json();
+                renderSchedules(schedules);
+                document.getElementById('schedule-count').textContent = `${schedules.length} jadwal`;
+            } catch (err) {
+                console.error('Error:', err);
+                showToast('Gagal memuat data jadwal', 'error');
+            }
+        }
+
+        function renderSchedules(schedules) {
+            const tbody = document.getElementById('schedules-table');
+
+            if (!schedules.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><i class="fas fa-calendar" style="font-size: 2rem; opacity: 0.3;"></i><br><br>Tidak ada data jadwal</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = schedules.map(s => {
+                const capacity = s.capacity || 100;
+                const booked = s.booked || 0;
+                const available = capacity - booked;
+                const percentage = (booked / capacity) * 100;
+                const fillClass = percentage > 80 ? 'low' : percentage > 50 ? 'medium' : '';
+                const price = new Intl.NumberFormat('id-ID').format(s.price);
+
+                return `
+                    <tr>
+                        <td>${s.id}</td>
+                        <td><strong>${s.ship_name}</strong></td>
+                        <td>${s.origin_name} → ${s.dest_name}</td>
+                        <td>${s.departure_time}</td>
+                        <td>Rp ${price}</td>
+                        <td>
+                            <div class="quota-bar">
+                                <div class="quota-progress">
+                                    <div class="quota-fill ${fillClass}" style="width: ${percentage}%"></div>
+                                </div>
+                                <span class="quota-text">${available}/${capacity}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <button class="btn-sm btn-edit" onclick="openEditModal(${s.id}, ${s.ship_id}, ${s.origin_id}, ${s.destination_id}, '${s.departure_time}', '${s.arrival_time || s.departure_time}', ${s.price})">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                            <button class="btn-sm btn-quota" onclick="openEditQuota(${s.id}, '${s.ship_name}', '${s.origin_name}', '${s.dest_name}', ${capacity}, ${booked})">
+                                <i class="fas fa-users"></i> Kuota
+                            </button>
+                            <button class="btn-sm btn-delete" onclick="openDeleteModal(${s.id}, '${s.ship_name}', '${s.origin_name}', '${s.dest_name}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openAddModal() {
+            isEditMode = false;
+            document.getElementById('modal-title').innerHTML = '<i class="fas fa-calendar-plus"></i> Tambah Jadwal Baru';
+            document.getElementById('schedule-id').value = '';
+            document.getElementById('schedule-ship').value = '';
+            document.getElementById('schedule-origin').value = '';
+            document.getElementById('schedule-destination').value = '';
+            document.getElementById('schedule-departure').value = '';
+            document.getElementById('schedule-arrival').value = '';
+            document.getElementById('schedule-price').value = '';
+            document.getElementById('scheduleModal').classList.add('show');
+        }
+
+        function openEditModal(id, shipId, originId, destId, departure, arrival, price) {
+            isEditMode = true;
+            document.getElementById('modal-title').innerHTML = '<i class="fas fa-edit"></i> Edit Jadwal';
+            document.getElementById('schedule-id').value = id;
+            document.getElementById('schedule-ship').value = shipId;
+            document.getElementById('schedule-origin').value = originId;
+            document.getElementById('schedule-destination').value = destId;
+            document.getElementById('schedule-departure').value = departure.slice(0, 5);
+            document.getElementById('schedule-arrival').value = arrival.slice(0, 5);
+            document.getElementById('schedule-price').value = price;
+            document.getElementById('scheduleModal').classList.add('show');
+        }
+
+        function closeScheduleModal() {
+            document.getElementById('scheduleModal').classList.remove('show');
+        }
+
+        async function saveSchedule() {
+            const token = localStorage.getItem('adminToken');
+            const id = document.getElementById('schedule-id').value;
+            const ship_id = document.getElementById('schedule-ship').value;
+            const origin_id = document.getElementById('schedule-origin').value;
+            const destination_id = document.getElementById('schedule-destination').value;
+            const departure_time = document.getElementById('schedule-departure').value;
+            const arrival_time = document.getElementById('schedule-arrival').value;
+            const price = document.getElementById('schedule-price').value;
+
+            if (!ship_id || !origin_id || !destination_id || !departure_time || !price) {
+                showToast('Semua field wajib diisi!', 'error');
+                return;
+            }
+
+            if (origin_id === destination_id) {
+                showToast('Pelabuhan asal dan tujuan tidak boleh sama!', 'error');
+                return;
+            }
+
+            const data = { ship_id, origin_id, destination_id, departure_time, arrival_time: arrival_time || departure_time, price: parseFloat(price) };
+            const url = isEditMode ? `/api/admin/schedules/${id}` : '/api/admin/schedules';
+            const method = isEditMode ? 'PUT' : 'POST';
+
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+
+                if (result.success) {
+                    showToast(result.message, 'success');
+                    closeScheduleModal();
+                    loadSchedules();
+                } else {
+                    showToast(result.error || 'Gagal menyimpan jadwal', 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            }
+        }
+
+        function openEditQuota(id, ship, origin, dest, capacity, booked) {
+            currentScheduleId = id;
+            document.getElementById('modal-schedule-info').value = `${ship} - ${origin} → ${dest}`;
+            document.getElementById('modal-capacity').value = capacity;
+            document.getElementById('modal-booked').value = booked;
+            document.getElementById('quotaModal').classList.add('show');
+        }
+
+        function closeQuotaModal() {
+            document.getElementById('quotaModal').classList.remove('show');
+        }
+
+        async function saveQuota() {
+            const token = localStorage.getItem('adminToken');
+            const capacity = document.getElementById('modal-capacity').value;
+            const booked = document.getElementById('modal-booked').value;
+
+            try {
+                const res = await fetch(`/api/admin/schedules/${currentScheduleId}/quota`, {
+                    method: 'PUT',
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ capacity: parseInt(capacity), booked: parseInt(booked) })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showToast('Kuota berhasil diupdate!', 'success');
+                    closeQuotaModal();
+                    loadSchedules();
+                } else {
+                    showToast('Gagal: ' + data.error, 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            }
+        }
+
+        function openDeleteModal(id, ship, origin, dest) {
+            document.getElementById('delete-schedule-id').value = id;
+            document.getElementById('delete-schedule-info').textContent = `${ship}: ${origin} → ${dest}`;
+            document.getElementById('deleteModal').classList.add('show');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.remove('show');
+        }
+
+        async function confirmDelete() {
+            const token = localStorage.getItem('adminToken');
+            const id = document.getElementById('delete-schedule-id').value;
+
+            try {
+                const res = await fetch(`/api/admin/schedules/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const result = await res.json();
+
+                if (result.success) {
+                    showToast(result.message, 'success');
+                    closeDeleteModal();
+                    loadSchedules();
+                } else {
+                    showToast(result.error || 'Gagal menghapus jadwal', 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i> ${message}`;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideInRight 0.3s ease reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function logout() {
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('adminUser');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

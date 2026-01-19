@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Booking | FastBoat Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e3a5f;
+            --secondary: #0f766e;
+            --accent: #14b8a6;
+            --bg: #f1f5f9;
+            --white: #ffffff;
+            --text: #334155;
+            --text-light: #64748b;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #22c55e;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; }
+
+        .sidebar {
+            position: fixed; left: 0; top: 0; width: 250px; height: 100vh;
+            background: var(--primary); color: white; padding: 1.5rem; z-index: 100;
+        }
+        .sidebar-logo { font-size: 1.5rem; font-weight: 800; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-logo span { color: var(--accent); }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li { margin-bottom: 0.5rem; }
+        .sidebar-menu a {
+            display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1rem;
+            color: rgba(255,255,255,0.7); text-decoration: none; border-radius: 8px; transition: all 0.2s;
+        }
+        .sidebar-menu a:hover, .sidebar-menu a.active { background: rgba(255,255,255,0.1); color: white; }
+        .sidebar-menu a.active { background: var(--secondary); }
+        .sidebar-menu i { width: 20px; text-align: center; }
+
+        .main-content { margin-left: 250px; padding: 2rem; }
+
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .topbar h1 { font-size: 1.5rem; color: var(--text); }
+        .btn-logout { background: var(--danger); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-size: 0.875rem; }
+
+        .filters {
+            background: var(--white); padding: 1.25rem; border-radius: var(--radius);
+            box-shadow: var(--shadow); margin-bottom: 1.5rem;
+            display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;
+        }
+        .filters select, .filters input {
+            padding: 0.625rem 1rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.875rem;
+        }
+        .btn-filter { background: var(--secondary); color: white; border: none; padding: 0.625rem 1.25rem; border-radius: 8px; cursor: pointer; font-weight: 600; }
+
+        .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+        .card-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        .card-header h2 { font-size: 1.1rem; color: var(--text); }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem 1.25rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; font-weight: 600; color: var(--text-light); font-size: 0.75rem; text-transform: uppercase; }
+        td { font-size: 0.875rem; color: var(--text); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f8fafc; }
+
+        .badge { padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .badge-pending { background: #fef3c7; color: #d97706; }
+        .badge-confirmed { background: #dcfce7; color: #16a34a; }
+        .badge-completed { background: #e0e7ff; color: #4f46e5; }
+        .badge-cancelled { background: #fee2e2; color: #dc2626; }
+
+        .btn-sm { padding: 0.375rem 0.75rem; border-radius: 6px; font-size: 0.75rem; border: none; cursor: pointer; margin-right: 0.25rem; }
+        .btn-view { background: #dbeafe; color: #2563eb; }
+        .btn-confirm { background: #dcfce7; color: #16a34a; }
+        .btn-cancel { background: #fee2e2; color: #dc2626; }
+
+        .empty-state { text-align: center; padding: 3rem; color: var(--text-light); }
+
+        .pagination { display: flex; justify-content: center; gap: 0.5rem; padding: 1.5rem; }
+        .pagination button { padding: 0.5rem 1rem; border: 1px solid #e2e8f0; background: white; border-radius: 6px; cursor: pointer; }
+        .pagination button.active { background: var(--secondary); color: white; border-color: var(--secondary); }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; border-radius: var(--radius); width: 100%; max-width: 500px; max-height: 80vh; overflow-y: auto; }
+        .modal-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 1.1rem; }
+        .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-light); }
+        .modal-body { padding: 1.5rem; }
+        .detail-row { display: flex; padding: 0.75rem 0; border-bottom: 1px solid #f1f5f9; }
+        .detail-label { width: 140px; color: var(--text-light); font-size: 0.875rem; }
+        .detail-value { flex: 1; font-weight: 500; }
+        .modal-footer { padding: 1rem 1.5rem; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.75rem; }
+        .btn-modal { padding: 0.625rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; }
+        .btn-secondary { background: #e2e8f0; color: var(--text); }
+        .btn-primary { background: var(--secondary); color: white; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-logo">Fast<span>Boat</span> Admin</div>
+        <ul class="sidebar-menu">
+            <li><a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li><a href="bookings.html" class="active"><i class="fas fa-ticket-alt"></i> Kelola Booking</a></li>
+            <li><a href="schedules.html"><i class="fas fa-calendar-alt"></i> Jadwal & Kuota</a></li>
+            <li><a href="ships.html"><i class="fas fa-ship"></i> Data Kapal</a></li>
+            <li><a href="reports.html"><i class="fas fa-chart-bar"></i> Laporan</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="topbar">
+            <h1><i class="fas fa-ticket-alt"></i> Kelola Booking</h1>
+            <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+            <select id="filter-status">
+                <option value="">Semua Status</option>
+                <option value="pending">Menunggu Bayar</option>
+                <option value="Confirmed">Terkonfirmasi</option>
+                <option value="completed">Selesai</option>
+                <option value="cancelled">Dibatalkan</option>
+            </select>
+            <input type="date" id="filter-date">
+            <input type="text" id="filter-search" placeholder="Cari kode booking / nama...">
+            <button class="btn-filter" onclick="loadBookings()"><i class="fas fa-search"></i> Filter</button>
+            <button class="btn-filter" style="background-color: var(--success); margin-left: auto;" onclick="openManualBookingModal()">
+                <i class="fas fa-plus"></i> Tambah Booking Manual
+            </button>
+        </div>
+
+        <!-- Bookings Table -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Daftar Booking</h2>
+                <span id="total-count">0 booking</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Kode Booking</th>
+                        <th>Penumpang</th>
+                        <th>Kontak</th>
+                        <th>Rute</th>
+                        <th>Tanggal</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="bookings-table">
+                    <tr><td colspan="8" class="empty-state">Memuat data...</td></tr>
+                </tbody>
+            </table>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </main>
+
+    <!-- Detail Modal -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-ticket-alt"></i> Detail Booking</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-secondary" onclick="closeModal()">Tutup</button>
+                <button class="btn-modal btn-primary" id="btn-confirm-modal" style="display:none;" onclick="confirmFromModal()">
+                    <i class="fas fa-check"></i> Konfirmasi Bayar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Booking Modal -->
+    <div class="modal" id="manualBookingModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus-circle"></i> Tambah Booking Manual</h3>
+                <button class="modal-close" onclick="closeManualModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="manual-booking-form" onsubmit="submitManualBooking(event)">
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">Nama Penumpang</label>
+                        <input type="text" id="manual-name" required style="width:100%; padding:0.5rem; border:1px solid #ccc; border-radius:6px;">
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">Email (Opsional)</label>
+                        <input type="email" id="manual-email" style="width:100%; padding:0.5rem; border:1px solid #ccc; border-radius:6px;">
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">No. HP</label>
+                        <input type="text" id="manual-phone" required style="width:100%; padding:0.5rem; border:1px solid #ccc; border-radius:6px;">
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">Pilih Jadwal</label>
+                        <select id="manual-schedule" required style="width:100%; padding:0.5rem; border:1px solid #ccc; border-radius:6px;">
+                            <option value="">Memuat jadwal...</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">Tanggal Keberangkatan</label>
+                        <input type="date" id="manual-travel-date" required style="width:100%; padding:0.5rem; border:1px solid #ccc; border-radius:6px;">
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">Pembayaran</label>
+                        <input type="text" value="Manual Cash" disabled style="width:100%; padding:0.5rem; border:1px solid #ccc; border-radius:6px; background:#f1f5f9;">
+                    </div>
+                    <button type="submit" class="btn-modal btn-primary" style="width:100%;">Buat Booking</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if (!localStorage.getItem('adminToken')) window.location.href = 'index.html';
+
+        let currentBookingCode = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadBookings();
+            // Set default manual travel date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('manual-travel-date').value = today;
+        });
+
+        async function loadBookings() {
+            const token = localStorage.getItem('adminToken');
+            const status = document.getElementById('filter-status').value;
+            const date = document.getElementById('filter-date').value;
+            const search = document.getElementById('filter-search').value;
+
+            let url = '/api/admin/bookings?';
+            if (status) url += `status=${status}&`;
+            if (date) url += `date=${date}&`;
+            if (search) url += `search=${search}&`;
+
+            try {
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+                const bookings = await res.json();
+                renderBookings(bookings);
+            } catch (err) {
+                console.error('Error:', err);
+            }
+        }
+
+        function renderBookings(bookings) {
+            const tbody = document.getElementById('bookings-table');
+            document.getElementById('total-count').textContent = `${bookings.length} booking`;
+
+            if (!bookings.length) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Tidak ada data booking</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = bookings.map(b => {
+                const statusClass = b.status === 'pending' ? 'badge-pending' :
+                                   b.status === 'Confirmed' ? 'badge-confirmed' :
+                                   b.status === 'cancelled' ? 'badge-cancelled' : 'badge-completed';
+                
+                // Use travel_date if available, otherwise booking_date
+                const displayDate = b.travel_date ? new Date(b.travel_date).toLocaleDateString('id-ID') : new Date(b.booking_date).toLocaleDateString('id-ID');
+                const price = new Intl.NumberFormat('id-ID').format(b.price || 150000);
+
+                return `
+                    <tr>
+                        <td><strong>${b.booking_code}</strong></td>
+                        <td>${b.passenger_name}</td>
+                        <td>${b.passenger_phone || b.passenger_email || '-'}</td>
+                        <td>${b.origin || 'N/A'} → ${b.destination || 'N/A'}</td>
+                        <td>${displayDate}</td>
+                        <td>Rp ${price}</td>
+                        <td><span class="badge ${statusClass}">${b.status}</span></td>
+                        <td>
+                            <button class="btn-sm btn-view" onclick="viewDetail('${b.booking_code}')"><i class="fas fa-eye"></i></button>
+                            ${b.status === 'pending' ? `
+                                <button class="btn-sm btn-confirm" onclick="confirmBooking('${b.booking_code}')"><i class="fas fa-check"></i></button>
+                                <button class="btn-sm btn-cancel" onclick="cancelBooking('${b.booking_code}')"><i class="fas fa-times"></i></button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function viewDetail(code) {
+            currentBookingCode = code;
+            const token = localStorage.getItem('adminToken');
+            
+            try {
+                const res = await fetch(`/api/admin/bookings/${code}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const b = await res.json();
+
+                const travelDateStr = b.travel_date ? new Date(b.travel_date).toLocaleDateString('id-ID') : '-';
+
+                document.getElementById('modal-body').innerHTML = `
+                    <div class="detail-row"><div class="detail-label">Kode Booking</div><div class="detail-value">${b.booking_code}</div></div>
+                    <div class="detail-row"><div class="detail-label">Nama</div><div class="detail-value">${b.passenger_name}</div></div>
+                    <div class="detail-row"><div class="detail-label">Email</div><div class="detail-value">${b.passenger_email}</div></div>
+                    <div class="detail-row"><div class="detail-label">Telepon</div><div class="detail-value">${b.passenger_phone || '-'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Rute</div><div class="detail-value">${b.origin || 'N/A'} → ${b.destination || 'N/A'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Kapal</div><div class="detail-value">${b.ship_name || '-'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Waktu</div><div class="detail-value">${b.departure_time} - ${b.arrival_time || '?'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Tanggal Berangkat</div><div class="detail-value"><strong>${travelDateStr}</strong></div></div>
+                    <div class="detail-row"><div class="detail-label">Harga</div><div class="detail-value">Rp ${new Intl.NumberFormat('id-ID').format(b.price)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Metode Bayar</div><div class="detail-value">${b.payment_method || '-'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Tanggal Pesan</div><div class="detail-value">${new Date(b.booking_date).toLocaleString('id-ID')}</div></div>
+                    <div class="detail-row"><div class="detail-label">Status</div><div class="detail-value"><span class="badge ${b.status === 'pending' ? 'badge-pending' : 'badge-confirmed'}">${b.status}</span></div></div>
+                `;
+
+                document.getElementById('btn-confirm-modal').style.display = b.status === 'pending' ? 'block' : 'none';
+                document.getElementById('detailModal').classList.add('show');
+            } catch (err) {
+                alert('Gagal memuat detail');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').classList.remove('show');
+        }
+
+        async function confirmBooking(code) {
+            if (!confirm('Konfirmasi pembayaran untuk booking ' + code + '?')) return;
+            await updateStatus(code, 'Confirmed');
+        }
+
+        async function cancelBooking(code) {
+            if (!confirm('Batalkan booking ' + code + '?')) return;
+            await updateStatus(code, 'cancelled');
+        }
+
+        async function confirmFromModal() {
+            await updateStatus(currentBookingCode, 'Confirmed');
+            closeModal();
+        }
+
+        async function updateStatus(code, status) {
+            const token = localStorage.getItem('adminToken');
+            try {
+                const res = await fetch(`/api/admin/bookings/${code}/status`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert('Status berhasil diupdate!');
+                    loadBookings();
+                } else {
+                    alert('Gagal: ' + data.error);
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        // --- Manual Booking Logic ---
+
+        function openManualBookingModal() {
+            document.getElementById('manualBookingModal').classList.add('show');
+            loadSchedulesForDropdown();
+        }
+
+        function closeManualModal() {
+            document.getElementById('manualBookingModal').classList.remove('show');
+        }
+
+        async function loadSchedulesForDropdown() {
+            const select = document.getElementById('manual-schedule');
+            const token = localStorage.getItem('adminToken');
+            
+            try {
+                const res = await fetch('/api/admin/schedules', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const schedules = await res.json();
+                
+                select.innerHTML = '<option value="">-- Pilih Jadwal --</option>' + 
+                    schedules.map(s => {
+                        const price = new Intl.NumberFormat('id-ID').format(s.price);
+                        return `<option value="${s.id}">
+                            ${s.origin_name} -> ${s.dest_name} | ${s.ship_name} | ${s.departure_time} | Rp ${price}
+                        </option>`;
+                    }).join('');
+            } catch (err) {
+                console.error(err);
+                select.innerHTML = '<option value="">Gagal memuat jadwal</option>';
+            }
+        }
+
+        async function submitManualBooking(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerHTML = 'Memproses...';
+            
+            const payload = {
+                name: document.getElementById('manual-name').value,
+                email: document.getElementById('manual-email').value || 'offline@admin.com',
+                phone: document.getElementById('manual-phone').value,
+                scheduleId: document.getElementById('manual-schedule').value,
+                travelDate: document.getElementById('manual-travel-date').value, 
+                paymentMethod: 'Manual Cash'
+            };
+
+            try {
+                const token = localStorage.getItem('adminToken');
+                const res = await fetch('/api/bookings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    alert(`Booking sukses! Kode: ${data.bookingCode}`);
+                    closeManualModal();
+                    loadBookings();
+                    // Reset
+                    e.target.reset();
+                    document.getElementById('manual-travel-date').value = new Date().toISOString().split('T')[0];
+                } else {
+                    alert('Gagal: ' + data.error);
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Buat Booking';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('adminUser');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

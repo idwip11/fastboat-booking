@@ -24,14 +24,15 @@ CREATE TABLE IF NOT EXISTS ships (
 CREATE TABLE IF NOT EXISTS schedules (
     id INT AUTO_INCREMENT PRIMARY KEY,
     ship_id INT,
-    origin_id INT,
-    destination_id INT,
+    origin_port_id INT,
+    destination_port_id INT,
     departure_time TIME NOT NULL,
     arrival_time TIME NOT NULL,
     price DECIMAL(10, 2) NOT NULL,
+    booked INT DEFAULT 0,
     FOREIGN KEY (ship_id) REFERENCES ships(id),
-    FOREIGN KEY (origin_id) REFERENCES ports(id),
-    FOREIGN KEY (destination_id) REFERENCES ports(id)
+    FOREIGN KEY (origin_port_id) REFERENCES ports(id),
+    FOREIGN KEY (destination_port_id) REFERENCES ports(id)
 );
 
 -- 4. Bookings (Pemesanan)
@@ -47,7 +48,7 @@ CREATE TABLE IF NOT EXISTS bookings (
     FOREIGN KEY (schedule_id) REFERENCES schedules(id)
 );
 
--- 5. Users (Pengguna)
+-- 5. Users (Pengguna Customer)
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -57,6 +58,17 @@ CREATE TABLE IF NOT EXISTS users (
     google_id VARCHAR(100),      -- NULL jika registrasi manual
     reset_token VARCHAR(100),    -- Untuk fitur lupa password
     reset_token_expires DATETIME, -- Expiry token
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 6. Admins (Admin Panel - TERPISAH dari Customer)
+CREATE TABLE IF NOT EXISTS admins (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    name VARCHAR(100),
+    role ENUM('superadmin', 'admin', 'operator') DEFAULT 'admin',
+    is_active BOOLEAN DEFAULT TRUE,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 

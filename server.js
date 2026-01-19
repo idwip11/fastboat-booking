@@ -265,7 +265,35 @@ app.get('/api/ports', (req, res) => {
     });
 });
 
-// 2. Search Schedules
+// 2. Get All Ships
+app.get('/api/ships', (req, res) => {
+    const sql = 'SELECT * FROM ships';
+    db.query(sql, (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
+    });
+});
+
+// 3. Get All Schedules (Public - for schedule page)
+app.get('/api/schedules/all', (req, res) => {
+    const sql = `
+        SELECT s.id, s.departure_time, s.arrival_time, s.price, s.booked,
+               sh.name as ship_name, sh.class_type, sh.capacity, sh.operator,
+               p1.name as origin_name, p1.location as origin_location,
+               p2.name as dest_name, p2.location as dest_location
+        FROM schedules s
+        JOIN ships sh ON s.ship_id = sh.id
+        JOIN ports p1 ON s.origin_id = p1.id
+        JOIN ports p2 ON s.destination_id = p2.id
+        ORDER BY s.departure_time
+    `;
+    db.query(sql, (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
+    });
+});
+
+// 4. Search Schedules
 app.get('/api/schedules', (req, res) => {
     const { from, to, date } = req.query;
     
@@ -292,22 +320,96 @@ app.get('/api/schedules', (req, res) => {
 
 // 3. Create Booking
 app.post('/api/bookings', (req, res) => {
-    const { scheduleId, name, email, phone, pax } = req.body;
+    const { scheduleId, name, email, phone, pax, paymentMethod, travelDate } = req.body;
     
     // Generate simple random booking code
     const bookingCode = 'LFB-' + Math.random().toString(36).substr(2, 6).toUpperCase();
 
     const sql = `
-        INSERT INTO bookings (booking_code, schedule_id, passenger_name, passenger_email, passenger_phone, status)
-        VALUES (?, ?, ?, ?, ?, 'Confirmed')
+        INSERT INTO bookings (booking_code, schedule_id, passenger_name, passenger_email, passenger_phone, status, payment_method, travel_date)
+        VALUES (?, ?, ?, ?, ?, 'Confirmed', ?, ?)
     `;
 
-    db.query(sql, [bookingCode, scheduleId, name, email, phone], (err, result) => {
+    // Use provided travelDate or default to current date if missing (safeguard)
+    const tDate = travelDate || new Date();
+
+    db.query(sql, [bookingCode, scheduleId, name, email, phone, paymentMethod || 'Bank Transfer', tDate], (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
+        
+        // Update booked count in schedule
+        db.query('UPDATE schedules SET booked = booked + 1 WHERE id = ?', [scheduleId]);
+        
         res.json({ 
             message: 'Booking successful', 
             bookingCode: bookingCode,
             id: result.insertId 
+        });
+    });
+});
+
+// ADMIN REPORTS API
+// =====================
+
+app.get('/api/admin/reports', adminAuth, (req, res) => {
+    const month = req.query.month || new Date().getMonth() + 1;
+    const year = req.query.year || new Date().getFullYear();
+    
+    const queries = {
+        topSchedules: `
+            SELECT CONCAT(sh.name, ' (', p1.name, ' - ', p2.name, ')') as label, COUNT(b.id) as value
+            FROM bookings b
+            JOIN schedules s ON b.schedule_id = s.id
+            JOIN ships sh ON s.ship_id = sh.id
+            JOIN ports p1 ON s.origin_id = p1.id
+            JOIN ports p2 ON s.destination_id = p2.id
+            WHERE MONTH(b.booking_date) = ? AND YEAR(b.booking_date) = ?
+            GROUP BY s.id
+            ORDER BY value DESC
+            LIMIT 5
+        `,
+        dailyBookings: `
+            SELECT DAY(travel_date) as day, COUNT(*) as count
+            FROM bookings
+            WHERE MONTH(travel_date) = ? AND YEAR(travel_date) = ?
+            GROUP BY DAY(travel_date)
+            ORDER BY day
+        `,
+        paymentMethods: `
+            SELECT payment_method, COUNT(*) as count
+            FROM bookings
+            WHERE MONTH(booking_date) = ? AND YEAR(booking_date) = ?
+            GROUP BY payment_method
+        `,
+        shipUtilization: `
+            SELECT sh.name, 
+                   (SUM(s.booked) / (COUNT(s.id) * sh.capacity)) * 100 as utilization
+            FROM schedules s
+            JOIN ships sh ON s.ship_id = sh.id
+            GROUP BY sh.id
+        `
+    };
+    
+    const results = {};
+    let completed = 0;
+    const keys = Object.keys(queries);
+    
+    if (keys.length === 0) return res.json({});
+
+    keys.forEach(key => {
+        // shipUtilization doesn't need date filter in this simple version, or we could filter by schedule time
+        const params = key === 'shipUtilization' ? [] : [month, year];
+        
+        db.query(queries[key], params, (err, rows) => {
+            if (err) {
+                console.error(`Error in ${key}:`, err);
+                results[key] = [];
+            } else {
+                results[key] = rows;
+            }
+            completed++;
+            if (completed === keys.length) {
+                res.json(results);
+            }
         });
     });
 });
@@ -335,7 +437,7 @@ app.get('/api/my-bookings', (req, res) => {
                 b.passenger_email,
                 b.passenger_phone,
                 b.status,
-                b.created_at,
+                b.booking_date as created_at,
                 s.departure_time,
                 s.arrival_time,
                 s.price,
@@ -345,10 +447,10 @@ app.get('/api/my-bookings', (req, res) => {
             FROM bookings b
             LEFT JOIN schedules s ON b.schedule_id = s.id
             LEFT JOIN ships sh ON s.ship_id = sh.id
-            LEFT JOIN ports p1 ON s.origin_port_id = p1.id
-            LEFT JOIN ports p2 ON s.destination_port_id = p2.id
+            LEFT JOIN ports p1 ON s.origin_id = p1.id
+            LEFT JOIN ports p2 ON s.destination_id = p2.id
             WHERE b.passenger_email = ?
-            ORDER BY b.created_at DESC
+            ORDER BY b.booking_date DESC
         `;
 
         db.query(sql, [userEmail], (err, results) => {
@@ -358,6 +460,340 @@ app.get('/api/my-bookings', (req, res) => {
     } catch (error) {
         res.status(401).json({ error: 'Token tidak valid' });
     }
+});
+
+// =====================
+// ADMIN API Endpoints
+// =====================
+
+// Admin Login (dari tabel admins di database)
+app.post('/api/admin/login', async (req, res) => {
+    const { username, password } = req.body;
+    
+    if (!username || !password) {
+        return res.status(400).json({ error: 'Username dan password wajib diisi' });
+    }
+
+    db.query('SELECT * FROM admins WHERE username = ? AND is_active = TRUE', [username], async (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        
+        if (results.length === 0) {
+            return res.status(401).json({ error: 'Username atau password salah' });
+        }
+
+        const admin = results[0];
+        
+        // Compare password dengan bcrypt
+        const isMatch = await bcrypt.compare(password, admin.password_hash);
+        if (!isMatch) {
+            return res.status(401).json({ error: 'Username atau password salah' });
+        }
+        
+        const token = jwt.sign({ 
+            id: admin.id, 
+            username: admin.username, 
+            name: admin.name,
+            role: admin.role 
+        }, JWT_SECRET, { expiresIn: '8h' });
+        
+        res.json({ 
+            token, 
+            user: { 
+                id: admin.id, 
+                username: admin.username, 
+                name: admin.name,
+                role: admin.role 
+            } 
+        });
+    });
+});
+
+// Admin Auth Middleware
+function adminAuth(req, res, next) {
+    const authHeader = req.headers['authorization'];
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+    
+    try {
+        const token = authHeader.split(' ')[1];
+        const decoded = jwt.verify(token, JWT_SECRET);
+        // Accept all admin roles: superadmin, admin, operator
+        const validRoles = ['superadmin', 'admin', 'operator'];
+        if (!validRoles.includes(decoded.role)) {
+            return res.status(403).json({ error: 'Forbidden' });
+        }
+        req.admin = decoded;
+        next();
+    } catch (error) {
+        res.status(401).json({ error: 'Token tidak valid' });
+    }
+}
+
+// Admin Dashboard Stats
+app.get('/api/admin/stats', adminAuth, (req, res) => {
+    const queries = {
+        total: 'SELECT COUNT(*) as count FROM bookings',
+        pending: "SELECT COUNT(*) as count FROM bookings WHERE status = 'pending'",
+        confirmed: "SELECT COUNT(*) as count FROM bookings WHERE status = 'Confirmed'",
+        revenue: "SELECT COALESCE(SUM(s.price), 0) as total FROM bookings b LEFT JOIN schedules s ON b.schedule_id = s.id WHERE b.status = 'Confirmed' AND DATE(b.booking_date) = CURDATE()"
+    };
+    
+    const results = {};
+    let completed = 0;
+    
+    Object.entries(queries).forEach(([key, sql]) => {
+        db.query(sql, (err, rows) => {
+            if (!err && rows[0]) {
+                results[key] = key === 'revenue' ? rows[0].total : rows[0].count;
+            }
+            completed++;
+            if (completed === 4) {
+                res.json(results);
+            }
+        });
+    });
+});
+
+// Admin Get All Bookings
+app.get('/api/admin/bookings', adminAuth, (req, res) => {
+    const { status, date, search, limit } = req.query;
+    
+    let sql = `
+        SELECT b.*, s.price, s.departure_time, s.arrival_time,
+               sh.name as ship_name,
+               p1.name as origin, p2.name as destination,
+               b.travel_date
+        FROM bookings b
+        LEFT JOIN schedules s ON b.schedule_id = s.id
+        LEFT JOIN ships sh ON s.ship_id = sh.id
+        LEFT JOIN ports p1 ON s.origin_id = p1.id
+        LEFT JOIN ports p2 ON s.destination_id = p2.id
+        WHERE 1=1
+    `;
+    const params = [];
+    
+    if (status) {
+        sql += ' AND b.status = ?';
+        params.push(status);
+    }
+    if (date) {
+        sql += ' AND DATE(b.booking_date) = ?';
+        params.push(date);
+    }
+    if (search) {
+        sql += ' AND (b.booking_code LIKE ? OR b.passenger_name LIKE ?)';
+        params.push(`%${search}%`, `%${search}%`);
+    }
+    
+    sql += ' ORDER BY b.booking_date DESC';
+    
+    if (limit) {
+        sql += ' LIMIT ?';
+        params.push(parseInt(limit));
+    }
+    
+    db.query(sql, params, (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
+    });
+});
+
+// Admin Get Single Booking
+app.get('/api/admin/bookings/:code', adminAuth, (req, res) => {
+    const sql = `
+        SELECT b.*, s.price, s.departure_time, s.arrival_time,
+               sh.name as ship_name,
+               p1.name as origin, p2.name as destination
+        FROM bookings b
+        LEFT JOIN schedules s ON b.schedule_id = s.id
+        LEFT JOIN ships sh ON s.ship_id = sh.id
+        LEFT JOIN ports p1 ON s.origin_id = p1.id
+        LEFT JOIN ports p2 ON s.destination_id = p2.id
+        WHERE b.booking_code = ?
+    `;
+    
+    db.query(sql, [req.params.code], (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (results.length === 0) return res.status(404).json({ error: 'Booking tidak ditemukan' });
+        res.json(results[0]);
+    });
+});
+
+// Admin Update Booking Status
+app.put('/api/admin/bookings/:code/status', adminAuth, (req, res) => {
+    const { status } = req.body;
+    
+    db.query('UPDATE bookings SET status = ? WHERE booking_code = ?', [status, req.params.code], (err, result) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ success: true });
+    });
+});
+
+// Admin Get All Schedules
+app.get('/api/admin/schedules', adminAuth, (req, res) => {
+    const sql = `
+        SELECT s.*, sh.name as ship_name, sh.capacity,
+               p1.name as origin_name, p2.name as dest_name,
+               COALESCE(s.booked, 0) as booked
+        FROM schedules s
+        JOIN ships sh ON s.ship_id = sh.id
+        JOIN ports p1 ON s.origin_id = p1.id
+        JOIN ports p2 ON s.destination_id = p2.id
+        ORDER BY s.departure_time
+    `;
+    
+    db.query(sql, (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
+    });
+});
+
+// Admin Update Schedule Quota
+app.put('/api/admin/schedules/:id/quota', adminAuth, (req, res) => {
+    const { capacity, booked } = req.body;
+    
+    // Update ship capacity and schedule booked count
+    db.query('UPDATE schedules SET booked = ? WHERE id = ?', [booked, req.params.id], (err) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ success: true });
+    });
+});
+
+// Admin Update Schedule (Full Edit)
+app.put('/api/admin/schedules/:id', adminAuth, (req, res) => {
+    const { ship_id, origin_id, destination_id, departure_time, arrival_time, price } = req.body;
+    
+    if (!ship_id || !origin_id || !destination_id || !departure_time || !price) {
+        return res.status(400).json({ error: 'Semua field wajib diisi' });
+    }
+    
+    const sql = `UPDATE schedules SET 
+        ship_id = ?, 
+        origin_id = ?, 
+        destination_id = ?, 
+        departure_time = ?, 
+        arrival_time = ?,
+        price = ? 
+        WHERE id = ?`;
+    
+    db.query(sql, [ship_id, origin_id, destination_id, departure_time, arrival_time || departure_time, price, req.params.id], (err, result) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (result.affectedRows === 0) return res.status(404).json({ error: 'Jadwal tidak ditemukan' });
+        res.json({ success: true, message: 'Jadwal berhasil diupdate' });
+    });
+});
+
+// Admin Create Schedule
+app.post('/api/admin/schedules', adminAuth, (req, res) => {
+    const { ship_id, origin_id, destination_id, departure_time, arrival_time, price } = req.body;
+    
+    if (!ship_id || !origin_id || !destination_id || !departure_time || !price) {
+        return res.status(400).json({ error: 'Semua field wajib diisi' });
+    }
+    
+    const sql = 'INSERT INTO schedules (ship_id, origin_id, destination_id, departure_time, arrival_time, price, booked) VALUES (?, ?, ?, ?, ?, ?, 0)';
+    db.query(sql, [ship_id, origin_id, destination_id, departure_time, arrival_time || departure_time, price], (err, result) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ success: true, id: result.insertId, message: 'Jadwal berhasil ditambahkan' });
+    });
+});
+
+// Admin Delete Schedule
+app.delete('/api/admin/schedules/:id', adminAuth, (req, res) => {
+    // Check if schedule has bookings
+    db.query('SELECT COUNT(*) as count FROM bookings WHERE schedule_id = ?', [req.params.id], (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        
+        if (results[0].count > 0) {
+            return res.status(400).json({ error: 'Jadwal tidak dapat dihapus karena sudah ada booking' });
+        }
+        
+        db.query('DELETE FROM schedules WHERE id = ?', [req.params.id], (err, result) => {
+            if (err) return res.status(500).json({ error: err.message });
+            if (result.affectedRows === 0) return res.status(404).json({ error: 'Jadwal tidak ditemukan' });
+            res.json({ success: true, message: 'Jadwal berhasil dihapus' });
+        });
+    });
+});
+
+// Admin Get All Ports (for dropdown)
+app.get('/api/admin/ports', adminAuth, (req, res) => {
+    db.query('SELECT * FROM ports ORDER BY name', (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
+    });
+});
+
+// =====================
+// ADMIN SHIPS CRUD API
+// =====================
+
+// Get All Ships (Admin)
+app.get('/api/admin/ships', adminAuth, (req, res) => {
+    const sql = 'SELECT * FROM ships ORDER BY id DESC';
+    db.query(sql, (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(results);
+    });
+});
+
+// Get Single Ship
+app.get('/api/admin/ships/:id', adminAuth, (req, res) => {
+    db.query('SELECT * FROM ships WHERE id = ?', [req.params.id], (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (results.length === 0) return res.status(404).json({ error: 'Kapal tidak ditemukan' });
+        res.json(results[0]);
+    });
+});
+
+// Create Ship
+app.post('/api/admin/ships', adminAuth, (req, res) => {
+    const { name, capacity, class_type, operator } = req.body;
+    
+    if (!name || !capacity) {
+        return res.status(400).json({ error: 'Nama dan kapasitas wajib diisi' });
+    }
+    
+    const sql = 'INSERT INTO ships (name, capacity, class_type, operator) VALUES (?, ?, ?, ?)';
+    db.query(sql, [name, capacity, class_type || 'Executive', operator || null], (err, result) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ success: true, id: result.insertId, message: 'Kapal berhasil ditambahkan' });
+    });
+});
+
+// Update Ship
+app.put('/api/admin/ships/:id', adminAuth, (req, res) => {
+    const { name, capacity, class_type, operator } = req.body;
+    
+    if (!name || !capacity) {
+        return res.status(400).json({ error: 'Nama dan kapasitas wajib diisi' });
+    }
+    
+    const sql = 'UPDATE ships SET name = ?, capacity = ?, class_type, operator = ? WHERE id = ?';
+    db.query(sql, [name, capacity, class_type, operator, req.params.id], (err, result) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (result.affectedRows === 0) return res.status(404).json({ error: 'Kapal tidak ditemukan' });
+        res.json({ success: true, message: 'Kapal berhasil diupdate' });
+    });
+});
+
+// Delete Ship
+app.delete('/api/admin/ships/:id', adminAuth, (req, res) => {
+    // Check if ship is used in schedules
+    db.query('SELECT COUNT(*) as count FROM schedules WHERE ship_id = ?', [req.params.id], (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        
+        if (results[0].count > 0) {
+            return res.status(400).json({ error: 'Kapal tidak dapat dihapus karena masih digunakan di jadwal' });
+        }
+        
+        db.query('DELETE FROM ships WHERE id = ?', [req.params.id], (err, result) => {
+            if (err) return res.status(500).json({ error: err.message });
+            if (result.affectedRows === 0) return res.status(404).json({ error: 'Kapal tidak ditemukan' });
+            res.json({ success: true, message: 'Kapal berhasil dihapus' });
+        });
+    });
 });
 
 // Start Server

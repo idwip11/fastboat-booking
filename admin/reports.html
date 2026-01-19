@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan | FastBoat Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a5f;
+            --secondary: #0f766e;
+            --accent: #14b8a6;
+            --bg: #f1f5f9;
+            --white: #ffffff;
+            --text: #334155;
+            --text-light: #64748b;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; }
+
+        .sidebar {
+            position: fixed; left: 0; top: 0; width: 250px; height: 100vh;
+            background: var(--primary); color: white; padding: 1.5rem; z-index: 100;
+        }
+        .sidebar-logo { font-size: 1.5rem; font-weight: 800; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-logo span { color: var(--accent); }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li { margin-bottom: 0.5rem; }
+        .sidebar-menu a {
+            display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1rem;
+            color: rgba(255,255,255,0.7); text-decoration: none; border-radius: 8px; transition: all 0.2s;
+        }
+        .sidebar-menu a:hover, .sidebar-menu a.active { background: rgba(255,255,255,0.1); color: white; }
+        .sidebar-menu a.active { background: var(--secondary); }
+        .sidebar-menu i { width: 20px; text-align: center; }
+
+        .main-content { margin-left: 250px; padding: 2rem; }
+
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .topbar h1 { font-size: 1.5rem; color: var(--text); }
+        
+        .filters {
+            background: white;
+            padding: 1rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        select {
+            padding: 0.5rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-family: inherit;
+        }
+        .btn-filter {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+        
+        .chart-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+        .chart-card h3 {
+            margin-bottom: 1rem;
+            color: var(--text);
+            font-size: 1.1rem;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .alert-info {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 1rem;
+            border-radius: var(--radius);
+            margin-bottom: 1rem;
+            border: 1px solid #bae6fd;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-logo">Fast<span>Boat</span> Admin</div>
+        <ul class="sidebar-menu">
+            <li><a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li><a href="bookings.html"><i class="fas fa-ticket-alt"></i> Kelola Booking</a></li>
+            <li><a href="schedules.html"><i class="fas fa-calendar-alt"></i> Jadwal & Kuota</a></li>
+            <li><a href="ships.html"><i class="fas fa-ship"></i> Data Kapal</a></li>
+            <li><a href="reports.html" class="active"><i class="fas fa-chart-bar"></i> Laporan</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="topbar">
+            <h1><i class="fas fa-chart-line"></i> Laporan Bulanan</h1>
+        </div>
+
+        <div class="filters">
+            <div class="filter-group">
+                <label>Bulan:</label>
+                <select id="filter-month">
+                    <option value="1">Januari</option>
+                    <option value="2">Februari</option>
+                    <option value="3">Maret</option>
+                    <option value="4">April</option>
+                    <option value="5">Mei</option>
+                    <option value="6">Juni</option>
+                    <option value="7">Juli</option>
+                    <option value="8">Agustus</option>
+                    <option value="9">September</option>
+                    <option value="10">Oktober</option>
+                    <option value="11">November</option>
+                    <option value="12">Desember</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Tahun:</label>
+                <select id="filter-year">
+                    <option value="2025">2025</option>
+                    <option value="2026">2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+            <button class="btn-filter" onclick="loadReports()"><i class="fas fa-filter"></i> Tampilkan</button>
+        </div>
+
+        <div id="loading" style="display: none; text-align: center; margin: 2rem;">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p>Memuat data...</p>
+        </div>
+
+        <div class="charts-grid" id="charts-area">
+            <!-- 1. Top Schedules -->
+            <div class="chart-card">
+                <h3><i class="fas fa-trophy"></i> Jadwal Terlaris (Top 5)</h3>
+                <div class="chart-container">
+                    <canvas id="topSchedulesChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 2. Daily Bookings -->
+            <div class="chart-card">
+                <h3><i class="fas fa-calendar-day"></i> Tren Pemesanan Harian</h3>
+                <div class="chart-container">
+                    <canvas id="dailyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 3. Payment Methods -->
+            <div class="chart-card">
+                <h3><i class="fas fa-wallet"></i> Metode Pembayaran</h3>
+                <div class="chart-container">
+                    <canvas id="paymentChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 4. Ship Utilization -->
+            <div class="chart-card">
+                <h3><i class="fas fa-ship"></i> Okupansi Kapal (Rata-rata)</h3>
+                <div class="chart-container">
+                    <canvas id="utilizationChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        if (!localStorage.getItem('adminToken')) window.location.href = 'index.html';
+
+        let charts = {};
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const now = new Date();
+            document.getElementById('filter-month').value = now.getMonth() + 1;
+            document.getElementById('filter-year').value = now.getFullYear();
+            loadReports();
+        });
+
+        async function loadReports() {
+            const token = localStorage.getItem('adminToken');
+            const month = document.getElementById('filter-month').value;
+            const year = document.getElementById('filter-year').value;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('charts-area').style.opacity = '0.5';
+
+            try {
+                const res = await fetch(`/api/admin/reports?month=${month}&year=${year}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                
+                renderCharts(data);
+            } catch (err) {
+                console.error(err);
+                alert('Gagal memuat laporan');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('charts-area').style.opacity = '1';
+            }
+        }
+
+        function renderCharts(data) {
+            // Destroy existing charts to avoid overlap
+            Object.values(charts).forEach(c => c.destroy());
+
+            // 1. Top Schedules (Bar Chart)
+            const schedCtx = document.getElementById('topSchedulesChart').getContext('2d');
+            charts.topSchedules = new Chart(schedCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.topSchedules.map(d => d.label),
+                    datasets: [{
+                        label: 'Jumlah Booking',
+                        data: data.topSchedules.map(d => d.value),
+                        backgroundColor: '#0f766e',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y'
+                }
+            });
+
+            // 2. Daily Bookings (Line Chart)
+            const daysInMonth = new Date(document.getElementById('filter-year').value, document.getElementById('filter-month').value, 0).getDate();
+            const days = Array.from({length: daysInMonth}, (_, i) => i + 1);
+            const dailyData = days.map(day => {
+                const found = data.dailyBookings.find(d => d.day === day);
+                return found ? found.count : 0;
+            });
+
+            const dailyCtx = document.getElementById('dailyChart').getContext('2d');
+            charts.dailyBookings = new Chart(dailyCtx, {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Booking Harian',
+                        data: dailyData,
+                        borderColor: '#14b8a6',
+                        backgroundColor: 'rgba(20, 184, 166, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            // 3. Payment Methods (Pie Chart)
+            const payCtx = document.getElementById('paymentChart').getContext('2d');
+            charts.paymentMethods = new Chart(payCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.paymentMethods.map(d => d.payment_method),
+                    datasets: [{
+                        data: data.paymentMethods.map(d => d.count),
+                        backgroundColor: ['#1e3a5f', '#0f766e', '#14b8a6', '#f59e0b', '#ef4444', '#64748b']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            // 4. Ship Utilization (Bar - Target 80%)
+            const utilCtx = document.getElementById('utilizationChart').getContext('2d');
+            charts.utilization = new Chart(utilCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.shipUtilization.map(d => d.name),
+                    datasets: [{
+                        label: 'Persentase Kapasitas Terisi (%)',
+                        data: data.shipUtilization.map(d => parseFloat(d.utilization).toFixed(1)),
+                        backgroundColor: data.shipUtilization.map(d => d.utilization >= 80 ? '#22c55e' : '#f59e0b'),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { max: 100 }
+                    },
+                    plugins: {
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    yMin: 80,
+                                    yMax: 80,
+                                    borderColor: 'rgb(255, 99, 132)',
+                                    borderWidth: 2,
+                                    label: { content: 'Target 80%', enabled: true }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

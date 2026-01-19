@@ -50,8 +50,7 @@
                     <label for="origin" class="form-label"><i class="fas fa-map-marker-alt"></i> Asal</label>
                     <select id="origin" class="form-input" required>
                         <option value="" disabled selected>Pilih Pelabuhan</option>
-                        <option value="Kayangan">Kayangan (Lombok)</option>
-                        <option value="Poto Tano">Poto Tano (Sumbawa)</option>
+                        <!-- Loaded dynamically from API -->
                     </select>
                 </div>
 
@@ -59,8 +58,7 @@
                     <label for="destination" class="form-label"><i class="fas fa-location-arrow"></i> Tujuan</label>
                     <select id="destination" class="form-input" required>
                         <option value="" disabled selected>Pilih Pelabuhan</option>
-                        <option value="Poto Tano">Poto Tano (Sumbawa)</option>
-                        <option value="Kayangan">Kayangan (Lombok)</option>
+                        <!-- Loaded dynamically from API -->
                     </select>
                 </div>
 
@@ -114,6 +112,29 @@
 
     <script src="script.js"></script>
     <script>
+        // Load ports from database
+        async function loadPorts() {
+            try {
+                const response = await fetch('/api/ports');
+                const ports = await response.json();
+                
+                const originSelect = document.getElementById('origin');
+                const destSelect = document.getElementById('destination');
+                
+                ports.forEach(port => {
+                    const optionText = `${port.name} (${port.location})`;
+                    
+                    originSelect.innerHTML += `<option value="${port.name}">${optionText}</option>`;
+                    destSelect.innerHTML += `<option value="${port.name}">${optionText}</option>`;
+                });
+            } catch (error) {
+                console.error('Error loading ports:', error);
+            }
+        }
+        
+        // Load ports on page load
+        document.addEventListener('DOMContentLoaded', loadPorts);
+
         // Check for Google Auth Token in URL
         (function() {
             const urlParams = new URLSearchParams(window.location.search);
