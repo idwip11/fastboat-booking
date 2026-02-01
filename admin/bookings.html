@@ -148,6 +148,7 @@
                         <th>Kode Booking</th>
                         <th>Penumpang</th>
                         <th>Kontak</th>
+                        <th>Request</th>
                         <th>Rute</th>
                         <th>Tanggal</th>
                         <th>Total</th>
@@ -156,7 +157,7 @@
                     </tr>
                 </thead>
                 <tbody id="bookings-table">
-                    <tr><td colspan="8" class="empty-state">Memuat data...</td></tr>
+                    <tr><td colspan="9" class="empty-state">Memuat data...</td></tr>
                 </tbody>
             </table>
             <div class="pagination" id="pagination"></div>
@@ -269,16 +270,30 @@
                 
                 // Use travel_date if available, otherwise booking_date
                 const displayDate = b.travel_date ? new Date(b.travel_date).toLocaleDateString('id-ID') : new Date(b.booking_date).toLocaleDateString('id-ID');
-                const price = new Intl.NumberFormat('id-ID').format(b.price || 150000);
+                
+                const priceVal = parseInt(b.price) || 150000;
+                const paxVal = parseInt(b.pax) || 1;
+                const adminFeeVal = parseInt(b.admin_fee) || 0;
+                
+                const ticketTotal = priceVal * paxVal;
+                const grandTotal = ticketTotal + adminFeeVal;
+                const priceFormatted = new Intl.NumberFormat('id-ID').format(grandTotal);
 
                 return `
                     <tr>
                         <td><strong>${b.booking_code}</strong></td>
-                        <td>${b.passenger_name}</td>
+                        <td>${b.passenger_name} (${b.pax || 1} Pax)</td>
                         <td>${b.passenger_phone || b.passenger_email || '-'}</td>
+                        <td>
+                            ${b.special_request ? 
+                                `<div style="max-width:150px; font-size:0.8rem; color: #b45309; background:#fffbeb; padding:4px 8px; border-radius:4px; line-height:1.2;">
+                                    ${b.special_request.length > 50 ? b.special_request.substring(0, 50) + '...' : b.special_request}
+                                 </div>` 
+                                : '<span style="color:#cbd5e1">-</span>'}
+                        </td>
                         <td>${b.origin || 'N/A'} → ${b.destination || 'N/A'}</td>
                         <td>${displayDate}</td>
-                        <td>Rp ${price}</td>
+                        <td>Rp ${priceFormatted}</td>
                         <td><span class="badge ${statusClass}">${b.status}</span></td>
                         <td>
                             <button class="btn-sm btn-view" onclick="viewDetail('${b.booking_code}')"><i class="fas fa-eye"></i></button>
@@ -303,19 +318,36 @@
                 const b = await res.json();
 
                 const travelDateStr = b.travel_date ? new Date(b.travel_date).toLocaleDateString('id-ID') : '-';
+                
+                const ticketPrice = parseInt(b.price) || 150000;
+                const pax = parseInt(b.pax) || 1;
+                const ticketTotal = ticketPrice * pax;
+                const adminFee = parseInt(b.admin_fee) || 0;
+                const grandTotal = ticketTotal + adminFee;
 
                 document.getElementById('modal-body').innerHTML = `
                     <div class="detail-row"><div class="detail-label">Kode Booking</div><div class="detail-value">${b.booking_code}</div></div>
                     <div class="detail-row"><div class="detail-label">Nama</div><div class="detail-value">${b.passenger_name}</div></div>
                     <div class="detail-row"><div class="detail-label">Email</div><div class="detail-value">${b.passenger_email}</div></div>
                     <div class="detail-row"><div class="detail-label">Telepon</div><div class="detail-value">${b.passenger_phone || '-'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Jumlah Penumpang</div><div class="detail-value">${pax} Orang</div></div>
                     <div class="detail-row"><div class="detail-label">Rute</div><div class="detail-value">${b.origin || 'N/A'} → ${b.destination || 'N/A'}</div></div>
                     <div class="detail-row"><div class="detail-label">Kapal</div><div class="detail-value">${b.ship_name || '-'}</div></div>
                     <div class="detail-row"><div class="detail-label">Waktu</div><div class="detail-value">${b.departure_time} - ${b.arrival_time || '?'}</div></div>
                     <div class="detail-row"><div class="detail-label">Tanggal Berangkat</div><div class="detail-value"><strong>${travelDateStr}</strong></div></div>
-                    <div class="detail-row"><div class="detail-label">Harga</div><div class="detail-value">Rp ${new Intl.NumberFormat('id-ID').format(b.price)}</div></div>
                     <div class="detail-row"><div class="detail-label">Metode Bayar</div><div class="detail-value">${b.payment_method || '-'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Request Khusus</div><div class="detail-value" style="color:var(--warning); font-weight:600;">${b.special_request || '-'}</div></div>
                     <div class="detail-row"><div class="detail-label">Tanggal Pesan</div><div class="detail-value">${new Date(b.booking_date).toLocaleString('id-ID')}</div></div>
+                    
+                    <hr style="margin: 1rem 0; border:0; border-top:1px dashed #ccc;">
+                    
+                    <div class="detail-row"><div class="detail-label">Harga Tiket</div><div class="detail-value">Rp ${new Intl.NumberFormat('id-ID').format(ticketPrice)} x ${pax}</div></div>
+                    ${adminFee > 0 ? `<div class="detail-row"><div class="detail-label">Biaya Layanan</div><div class="detail-value">Rp ${new Intl.NumberFormat('id-ID').format(adminFee)}</div></div>` : ''}
+                    <div class="detail-row" style="background:#f8fafc; padding:0.5rem; border-radius:8px;">
+                        <div class="detail-label" style="font-weight:700; color:var(--primary);">TOTAL</div>
+                        <div class="detail-value" style="font-weight:800; color:var(--primary); font-size:1.1rem;">Rp ${new Intl.NumberFormat('id-ID').format(grandTotal)}</div>
+                    </div>
+
                     <div class="detail-row"><div class="detail-label">Status</div><div class="detail-value"><span class="badge ${b.status === 'pending' ? 'badge-pending' : 'badge-confirmed'}">${b.status}</span></div></div>
                 `;
 

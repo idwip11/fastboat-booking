@@ -195,7 +195,7 @@
                     <a href="index.html">Beranda</a>
                     <a href="#" class="active" style="color: var(--secondary-color);">Jadwal</a>
                     <a href="my-tickets.html">Tiket Saya</a>
-                    <a href="#">Hubungi Kami</a>
+                    <a href="contact.html">Hubungi Kami</a>
                     <div id="auth-menu">
                         <a href="login.html" class="btn-nav-login" id="loginBtn"><i class="fas fa-user"></i> Masuk</a>
                     </div>
@@ -204,18 +204,37 @@
         </div>
     </header>
 
-    <!-- Results Header -->
+    <!-- Results Header / Search -->
     <div class="header-bg">
         <div class="schedule-container">
-            <div class="route-summary">
-                <div class="route-info">
-                    <h2 id="route-display">Lombok <i class="fas fa-arrow-right" style="font-size: 1rem; opacity: 0.7; margin: 0 10px;"></i> Sumbawa</h2>
-                    <div class="route-date" id="date-display"><i class="far fa-calendar"></i> &nbsp; Memuat...</div>
+            <h2 style="margin-bottom: 1.5rem; text-align: center;">Jadwal Keberangkatan</h2>
+            
+            <!-- Search Widget (Adapted for Schedule Page) -->
+            <form class="search-widget" style="background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(8px); padding: 1.5rem; border-radius: var(--radius); display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
+                
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="origin" style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; opacity: 0.9;">Asal</label>
+                    <select id="origin" name="from" class="form-input" style="width: 100%; padding: 0.7rem; border-radius: 6px; border: none; font-family: inherit;">
+                        <option value="" selected>Semua Pelabuhan (Asal)</option>
+                    </select>
                 </div>
-                <div>
-                   <a href="index.html" style="color: white; text-decoration: underline; font-size: 0.9rem;">Ubah Pencarian</a>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="destination" style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; opacity: 0.9;">Tujuan</label>
+                    <select id="destination" name="to" class="form-input" style="width: 100%; padding: 0.7rem; border-radius: 6px; border: none; font-family: inherit;">
+                        <option value="" selected>Semua Pelabuhan (Tujuan)</option>
+                    </select>
                 </div>
-            </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="date" style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; opacity: 0.9;">Tanggal</label>
+                    <input type="date" id="date" name="date" class="form-input" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: none; font-family: inherit;">
+                </div>
+
+                <button type="submit" class="btn-search" style="background: var(--secondary-color); color: white; padding: 0.7rem; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                    <i class="fas fa-search"></i> Cari Jadwal
+                </button>
+            </form>
         </div>
     </div>
 
@@ -229,55 +248,87 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Load Ports first
+            await loadPorts();
+
             const params = new URLSearchParams(window.location.search);
-            const from = params.get('from');
-            const to = params.get('to');
-            const date = params.get('date');
+            let from = params.get('from') || '';
+            let to = params.get('to') || '';
+            let date = params.get('date');
             
-            // Declare dateObj at the top level so it's accessible in fetch callback
-            let dateObj = null;
-            
-            // Update Header
-            if (from && to) {
-                document.getElementById('route-display').innerHTML = `${from} <i class="fas fa-arrow-right" style="font-size: 1rem; opacity: 0.7; margin: 0 10px;"></i> ${to}`;
-            }
-            if (date) {
-                dateObj = new Date(date);
-                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-                document.getElementById('date-display').innerHTML = `<i class="far fa-calendar"></i> &nbsp; ${dateObj.toLocaleDateString('id-ID', options)}`;
+            // Default to today if no date provided
+            if (!date) {
+                date = new Date().toISOString().split('T')[0];
             }
 
-            // Fetch Data from API
+            // Fill Form
+            document.getElementById('origin').value = from;
+            document.getElementById('destination').value = to;
+            document.getElementById('date').value = date;
+
+            // Load Schedules
+            loadSchedules(from, to, date);
+        });
+
+        // Load Ports Logic (Inline)
+        async function loadPorts() {
+            try {
+                const response = await fetch('/api/ports');
+                const ports = await response.json();
+                
+                const originSelect = document.getElementById('origin');
+                const destSelect = document.getElementById('destination');
+                
+                // Keep default option
+                // originSelect.innerHTML = '<option value="">Semua Pelabuhan (Asal)</option>';
+                // destSelect.innerHTML = '<option value="">Semua Pelabuhan (Tujuan)</option>';
+                
+                ports.forEach(port => {
+                    const optionText = `${port.name}`; // Simple name for now
+                    originSelect.innerHTML += `<option value="${port.name}">${optionText}</option>`;
+                    destSelect.innerHTML += `<option value="${port.name}">${optionText}</option>`;
+                });
+            } catch (error) {
+                console.error('Error loading ports:', error);
+            }
+        }
+
+        function loadSchedules(from, to, date) {
+            const container = document.getElementById('results-container');
+            const dateObj = new Date(date);
+            const dateDisplay = dateObj.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
             fetch(`/api/schedules?from=${from}&to=${to}&date=${date}`)
                 .then(response => response.json())
                 .then(data => {
-                    const container = document.getElementById('results-container');
                     container.innerHTML = '';
 
                     if (data.length === 0) {
                         container.innerHTML = `
                             <div class="empty-state">
                                 <i class="fas fa-ship"></i>
-                                <h3>Maaf, jadwal tidak ditemukan.</h3>
-                                <p style="color: var(--text-light); margin-top: 0.5rem;">Silakan coba tanggal atau rute lain.</p>
+                                <h3>Jadwal Tidak Ditemukan</h3>
+                                <p style="color: var(--text-light); margin-top: 0.5rem;">Tidak ada jadwal untuk rute/tanggal ini.</p>
+                                <p style="margin-top: 1rem; color: var(--text-light);">Menampilkan pencarian untuk: <br>
+                                <strong>${from || 'Semua'}</strong> → <strong>${to || 'Semua'}</strong> <br> ${dateDisplay}</p>
                             </div>`;
                         return;
                     }
 
-                    // Group schedules by route
+                    // Render Table
                     const scheduleHTML = `
                         <div class="jadwal-section">
                             <div class="jadwal-header">
-                                <span>${from} → ${to}</span>
-                                <span>${dateObj ? dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</span>
+                                <span><i class="fas fa-compass"></i> ${from ? from : 'Semua'} → ${to ? to : 'Semua'}</span>
+                                <span><i class="far fa-calendar-alt"></i> ${dateDisplay}</span>
                             </div>
                             <table class="schedule-table">
                                 <thead>
                                     <tr>
                                         <th>Nama Kapal</th>
-                                        <th>Keberangkatan</th>
-                                        <th>Kedatangan</th>
+                                        <th>Rute</th>
+                                        <th>Jam</th>
                                         <th>Harga</th>
                                         <th>Jumlah</th>
                                         <th></th>
@@ -286,22 +337,60 @@
                                 <tbody>
                                     ${data.map(schedule => {
                                         const formattedPrice = new Intl.NumberFormat('id-ID').format(schedule.price);
+                                        
+                                        // Validation Logic
+                                        const now = new Date();
+                                        const checkDate = new Date(date); // Date from search param
+                                        
+                                        // Reset time part for date comparison
+                                        const today = new Date();
+                                        today.setHours(0,0,0,0);
+                                        const selectedDate = new Date(checkDate);
+                                        selectedDate.setHours(0,0,0,0);
+
+                                        let isPast = false;
+                                        if (selectedDate < today) {
+                                            isPast = true;
+                                        } else if (selectedDate.getTime() === today.getTime()) {
+                                            // Same day, check time
+                                            const [hours, minutes] = schedule.departure_time.split(':');
+                                            const scheduleTime = new Date();
+                                            scheduleTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+                                            
+                                            // Add 30 mins buffer (booking closed 30 mins before)
+                                            // or just strict current time check. User asked for "past time".
+                                            if (scheduleTime < now) {
+                                                isPast = true;
+                                            }
+                                        }
+
                                         return `
-                                        <tr>
-                                            <td class="boat-name-cell">${schedule.ship_name}</td>
-                                            <td class="time-cell">${schedule.departure_time.slice(0, 5)}</td>
-                                            <td class="time-cell">${schedule.arrival_time.slice(0, 5)}</td>
-                                            <td class="price-cell">${formattedPrice}</td>
+                                        <tr style="${isPast ? 'opacity: 0.6; background: #f1f5f9;' : ''}">
+                                            <td class="boat-name-cell">
+                                                ${schedule.ship_name}
+                                                <div style="font-size: 0.8rem; font-weight: normal; color: var(--text-light);">${schedule.class_type || 'Standard'}</div>
+                                            </td>
                                             <td>
+                                                <div style="font-size: 0.9rem;">${schedule.origin_name} <i class="fas fa-arrow-right" style="font-size: 0.7rem; color: var(--text-light);"></i> ${schedule.dest_name}</div>
+                                            </td>
+                                            <td class="time-cell">
+                                                ${schedule.departure_time.slice(0, 5)} <span style="font-size: 0.8rem; color: var(--text-light); font-weight: normal;">- ${schedule.arrival_time.slice(0, 5)}</span>
+                                            </td>
+                                            <td class="price-cell">Rp ${formattedPrice}</td>
+                                            <td>
+                                                ${!isPast ? `
                                                 <div class="seat-selector">
                                                     <input type="number" class="seat-input" value="1" min="1" max="10" id="seat-${schedule.id}">
-                                                    <span style="font-size: 0.85rem; color: var(--text-light);">orang</span>
-                                                </div>
+                                                </div>` : '<span style="font-size:0.8rem; color:var(--text-light);">-</span>'}
                                             </td>
                                             <td class="action-cell">
+                                                ${!isPast ? `
                                                 <button class="btn-pesan" onclick="selectTicket(${schedule.id}, '${schedule.ship_name}', ${schedule.price}, '${schedule.departure_time.slice(0, 5)}')">
-                                                    Pesan
-                                                </button>
+                                                    Pilih
+                                                </button>` : 
+                                                `<button class="btn-pesan" disabled style="background:#ccc; cursor:not-allowed;">
+                                                    Lewat
+                                                </button>`}
                                             </td>
                                         </tr>`;
                                     }).join('')}
@@ -313,14 +402,9 @@
                 })
                 .catch(err => {
                     console.error(err);
-                    document.getElementById('results-container').innerHTML = `
-                        <div class="empty-state">
-                            <i class="fas fa-exclamation-triangle" style="color: #f59e0b;"></i>
-                            <h3>Gagal memuat data</h3>
-                            <p style="color: var(--text-light); margin-top: 0.5rem;">Pastikan server backend berjalan.</p>
-                        </div>`;
+                    container.innerHTML = `<div class="empty-state"><h3>Terjadi Kesalahan</h3></div>`;
                 });
-        });
+        }
 
         function selectTicket(scheduleId, shipName, price, departureTime) {
             const seatInput = document.getElementById(`seat-${scheduleId}`);

@@ -7,6 +7,10 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Midtrans Snap -->
+    <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="Mid-client-2FHPkMygX6lJkD7E"></script>
+    <!-- HTML2PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         .tickets-container {
             max-width: 1000px;
@@ -254,7 +258,7 @@
                     <a href="index.html">Beranda</a>
                     <a href="schedule.html">Jadwal</a>
                     <a href="my-tickets.html" class="active">Tiket Saya</a>
-                    <a href="#">Hubungi Kami</a>
+                    <a href="contact.html">Hubungi Kami</a>
                     <div id="auth-menu">
                         <a href="login.html" class="btn-nav-login" id="loginBtn"><i class="fas fa-user"></i> Masuk</a>
                     </div>
@@ -354,15 +358,30 @@
         }
 
         function renderAllTabs() {
-            const pending = allBookings.filter(b => b.status === 'pending');
-            const confirmed = allBookings.filter(b => b.status === 'confirmed' || b.status === 'paid');
-            const history = allBookings.filter(b => b.status === 'completed' || b.status === 'cancelled');
+            const now = new Date();
+            now.setHours(0, 0, 0, 0); // Reset time to compare dates only
+
+            const pending = allBookings.filter(b => b.status === 'Pending'); // Case sensitive check from DB
+            
+            const confirmed = allBookings.filter(b => {
+                const travelDate = new Date(b.travel_date);
+                const isUpcoming = travelDate >= now;
+                return (b.status === 'Confirmed' || b.status === 'Paid') && isUpcoming;
+            });
+
+            const history = allBookings.filter(b => {
+                const travelDate = new Date(b.travel_date);
+                const isPast = travelDate < now;
+                return b.status === 'Completed' || b.status === 'Cancelled' || ((b.status === 'Confirmed' || b.status === 'Paid') && isPast);
+            });
 
             // Update pending badge
             if (pending.length > 0) {
                 const badge = document.getElementById('pending-count');
                 badge.textContent = pending.length;
-                badge.style.display = 'inline';
+                badge.style.display = 'inline-block';
+            } else {
+                document.getElementById('pending-count').style.display = 'none';
             }
 
             renderTickets('pending-tickets', pending, 'pending');
@@ -399,12 +418,25 @@
             });
 
             let actions = '';
+            let timerHtml = '';
+
             if (type === 'pending') {
-                actions = `
-                    <button class="btn-action btn-pay" onclick="continuePayment('${ticket.booking_code}')">
-                        <i class="fas fa-credit-card"></i> Bayar Sekarang
-                    </button>
-                `;
+                // Calculate remaining time
+                const bookingTime = new Date(ticket.created_at).getTime();
+                const now = new Date().getTime();
+                const expiryTime = bookingTime + (59 * 60 * 1000); // 59 minutes
+                const timeLeft = expiryTime - now;
+
+                if (timeLeft > 0) {
+                    actions = `
+                        <button class="btn-action btn-pay" onclick="continuePayment('${ticket.booking_code}')">
+                            <i class="fas fa-credit-card"></i> Bayar Sekarang
+                        </button>
+                    `;
+                    timerHtml = `<div class="countdown-timer" data-expiry="${expiryTime}"><i class="fas fa-stopwatch"></i> <span class="time-display">--:--</span></div>`;
+                } else {
+                     actions = `<span class="text-danger">Waktu Habis</span>`;
+                }
             } else if (type === 'confirmed') {
                 actions = `
                     <button class="btn-action btn-download" onclick="downloadTicket('${ticket.booking_code}')">
@@ -420,7 +452,10 @@
                             <div class="route">${ticket.origin || 'Kayangan'} → ${ticket.destination || 'Poto Tano'}</div>
                             <div class="code">Kode Booking: ${ticket.booking_code}</div>
                         </div>
-                        <span class="status-badge ${statusClass}">${statusText}</span>
+                        <div style="text-align: right;">
+                            <span class="status-badge ${statusClass}">${statusText}</span>
+                            ${timerHtml}
+                        </div>
                     </div>
                     <div class="ticket-body">
                         <div class="ticket-info-grid">
@@ -460,6 +495,29 @@
             `;
         }
 
+        // Timer Logic
+        setInterval(() => {
+            const timers = document.querySelectorAll('.countdown-timer');
+            timers.forEach(timer => {
+                const expiry = parseInt(timer.getAttribute('data-expiry'));
+                const now = new Date().getTime();
+                const timeLeft = expiry - now;
+
+                if (timeLeft <= 0) {
+                    timer.innerHTML = '<span style="color: #dc2626; font-size: 0.85rem;">Waktu Habis</span>';
+                    // Optional: reload page to move to cancelled/history
+                    // window.location.reload(); 
+                } else {
+                    const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+                    timer.querySelector('.time-display').innerText = `${minutes}m ${seconds}s`;
+                    timer.style.color = '#d97706'; // Orange text for timer
+                    timer.style.fontSize = '0.9rem';
+                    timer.style.marginTop = '0.25rem';
+                }
+            });
+        }, 1000);
+
         function renderEmptyState(containerId, message) {
             const container = document.getElementById(containerId);
             container.innerHTML = `
@@ -475,23 +533,29 @@
         }
 
         function getStatusClass(status) {
-            switch(status) {
+            if (!status) return 'status-pending';
+            const s = status.toLowerCase();
+            switch(s) {
                 case 'pending': return 'status-pending';
                 case 'confirmed': 
                 case 'paid': return 'status-confirmed';
                 case 'completed': return 'status-completed';
-                case 'cancelled': return 'status-cancelled';
+                case 'cancelled': 
+                case 'challenge': return 'status-cancelled';
                 default: return 'status-pending';
             }
         }
 
         function getStatusText(status) {
-            switch(status) {
+            if (!status) return 'Menunggu Pembayaran';
+            const s = status.toLowerCase();
+            switch(s) {
                 case 'pending': return 'Menunggu Pembayaran';
                 case 'confirmed': 
                 case 'paid': return 'Terkonfirmasi';
                 case 'completed': return 'Selesai';
                 case 'cancelled': return 'Dibatalkan';
+                case 'challenge': return 'Menunggu Verifikasi';
                 default: return status;
             }
         }
@@ -506,18 +570,192 @@
             document.getElementById(`tab-${tabName}`).classList.add('active');
         }
 
-        function continuePayment(bookingCode) {
-            // For demo, redirect to payment page
-            alert('Melanjutkan pembayaran untuk booking: ' + bookingCode);
-            // window.location.href = 'payment.html?code=' + bookingCode;
+        async function continuePayment(bookingCode) {
+            // Show loading
+            const btn = event.target.closest('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+            btn.disabled = true;
+            
+            try {
+                // Fetch booking details to get amount
+                const token = localStorage.getItem('authToken');
+                const bookingsResponse = await fetch('/api/my-bookings', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const bookingsData = await bookingsResponse.json();
+                const booking = bookingsData.find(b => b.booking_code === bookingCode);
+                
+                if (!booking) {
+                    throw new Error('Booking tidak ditemukan');
+                }
+                
+                const amount = booking.total_price || booking.price || 150000;
+                
+                // Get Midtrans payment token
+                const chargeResponse = await fetch('/api/payment/charge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        orderId: bookingCode,
+                        amount: amount,
+                        customer: {
+                            name: booking.passenger_name,
+                            email: booking.passenger_email || 'customer@email.com',
+                            phone: booking.passenger_phone || '08123456789'
+                        }
+                    })
+                });
+                
+                const chargeResult = await chargeResponse.json();
+                
+                if (!chargeResponse.ok || !chargeResult.token) {
+                    throw new Error(chargeResult.error || 'Gagal mendapatkan token pembayaran');
+                }
+                
+                // Open Midtrans Snap popup
+                window.snap.pay(chargeResult.token, {
+                    onSuccess: function(result) {
+                        console.log('Payment success:', result);
+                        window.location.href = `success.html?code=${bookingCode}`;
+                    },
+                    onPending: function(result) {
+                        console.log('Payment pending:', result);
+                        window.location.reload();
+                    },
+                    onError: function(result) {
+                        console.error('Payment error:', result);
+                        alert('Pembayaran gagal. Silakan coba lagi.');
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    },
+                    onClose: function() {
+                        console.log('Payment popup closed');
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    }
+                });
+                
+            } catch (error) {
+                console.error('Payment Error:', error);
+                alert(error.message || 'Terjadi kesalahan. Silakan coba lagi.');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
         }
 
         function viewDetail(bookingCode) {
-            alert('Detail booking: ' + bookingCode);
+            window.location.href = `success.html?code=${bookingCode}`;
         }
 
-        function downloadTicket(bookingCode) {
-            alert('Mengunduh e-ticket untuk booking: ' + bookingCode);
+        async function downloadTicket(bookingCode) {
+            const btn = event.target.closest('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            btn.disabled = true;
+
+            try {
+                // Fetch booking details
+                const token = localStorage.getItem('authToken');
+                const response = await fetch('/api/my-bookings', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const bookings = await response.json();
+                const booking = bookings.find(b => b.booking_code === bookingCode);
+
+                if (!booking) throw new Error('Booking tidak ditemukan');
+
+                // Create Ticket Element
+                const element = document.createElement('div');
+                element.id = 'ticket-print';
+                element.style.padding = '20px';
+                element.style.fontFamily = "'Inter', sans-serif";
+                element.style.background = '#fff';
+                element.style.width = '600px'; // Fixed width for PDF
+                
+                const date = new Date(booking.travel_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+                const paxCount = booking.pax || 1;
+                const total = new Intl.NumberFormat('id-ID').format(booking.total_price || 150000);
+
+                element.innerHTML = `
+                    <div style="border: 2px solid #1e3a5f; border-radius: 12px; overflow: hidden;">
+                        <div style="background: #1e3a5f; color: white; padding: 20px; text-align: center;">
+                            <h2 style="margin:0; text-transform:uppercase; letter-spacing:2px;">E-Ticket FastBoat</h2>
+                            <p style="margin:5px 0 0 0; opacity:0.8;">Booking ID: ${booking.booking_code}</p>
+                        </div>
+                        <div style="padding: 30px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px dashed #e2e8f0; padding-bottom: 20px;">
+                                <div>
+                                    <h3 style="color: #64748b; font-size: 0.9rem; text-transform: uppercase;">Origin</h3>
+                                    <div style="font-size: 1.5rem; font-weight: bold; color: #1e3a5f;">${booking.origin}</div>
+                                </div>
+                                <div style="text-align: center; color: #64748b;">
+                                    <i class="fas fa-ship"></i>
+                                    <div style="font-size: 0.8rem;">${booking.ship_name}</div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <h3 style="color: #64748b; font-size: 0.9rem; text-transform: uppercase;">Destination</h3>
+                                    <div style="font-size: 1.5rem; font-weight: bold; color: #1e3a5f;">${booking.destination}</div>
+                                </div>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                                <div>
+                                    <div style="color: #64748b; font-size: 0.85rem;">Date</div>
+                                    <strong style="font-size: 1.1rem;">${date}</strong>
+                                </div>
+                                <div>
+                                    <div style="color: #64748b; font-size: 0.85rem;">Time</div>
+                                    <strong style="font-size: 1.1rem;">${booking.departure_time}</strong>
+                                </div>
+                                <div>
+                                    <div style="color: #64748b; font-size: 0.85rem;">Passenger</div>
+                                    <strong style="font-size: 1.1rem;">${booking.passenger_name}</strong>
+                                </div>
+                                <div>
+                                    <div style="color: #64748b; font-size: 0.85rem;">Pax</div>
+                                    <strong style="font-size: 1.1rem;">${paxCount} Person(s)</strong>
+                                </div>
+                            </div>
+
+                            <div style="background: #f8fafc; padding: 15px; border-radius: 8px; margin-top: 10px;">
+                                ${booking.admin_fee > 0 ? `
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; border-bottom:1px dashed #e2e8f0; padding-bottom:5px;">
+                                    <span style="color: #64748b;">Service Fee</span>
+                                    <strong>Rp ${new Intl.NumberFormat('id-ID').format(booking.admin_fee)}</strong>
+                                </div>` : ''}
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="color: #64748b;">Total Paid</span>
+                                    <strong style="color: #16a34a; font-size: 1.2rem;">Rp ${total}</strong>
+                                </div>
+                                ${booking.special_request ? `<div style="margin-top:10px; padding-top:10px; border-top:1px solid #e2e8f0; font-size:0.9rem; color:#b45309;"><strong>Note:</strong> ${booking.special_request}</div>` : ''}
+                            </div>
+                        </div>
+                        <div style="background: #f1f5f9; padding: 15px; text-align: center; font-size: 0.8rem; color: #64748b;">
+                            Please show this ticket at the counter 30 minutes before departure.
+                        </div>
+                    </div>
+                `;
+
+                // Options for PDF
+                const opt = {
+                    margin:       10,
+                    filename:     `E-Ticket-${bookingCode}.pdf`,
+                    image:        { type: 'jpeg', quality: 0.98 },
+                    html2canvas:  { scale: 2 },
+                    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+
+                // Generate PDF
+                await html2pdf().set(opt).from(element).save();
+
+            } catch (err) {
+                console.error(err);
+                alert('Gagal mengunduh tiket: ' + err.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
         }
 
         // Auth check

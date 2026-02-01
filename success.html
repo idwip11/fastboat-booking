@@ -3,10 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Booking Confirmed | Lombok Fast Boat</title>
+    <title>Detail Pesanan | Lombok Fast Boat</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Midtrans Snap -->
+    <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="Mid-client-2FHPkMygX6lJkD7E"></script>
     <style>
         .success-container {
             min-height: 80vh;
@@ -14,22 +16,27 @@
             align-items: center;
             justify-content: center;
             text-align: center;
+            padding: 2rem;
         }
         .success-card {
             background: var(--white);
             padding: 3rem;
             border-radius: var(--radius);
             box-shadow: var(--shadow-lg);
-            max-width: 500px;
+            max-width: 600px;
+            width: 100%;
         }
-        .success-icon {
+        .status-icon {
             font-size: 5rem;
-            color: #48bb78; /* Green */
             margin-bottom: 1.5rem;
         }
+        .icon-success { color: #48bb78; }
+        .icon-pending { color: #ed8936; }
+        .icon-cancelled { color: #e53e3e; }
+        
         .order-id {
-            background: #f0fff4;
-            color: #2f855a;
+            background: #f7fafc;
+            color: var(--text-dark);
             padding: 0.5rem 1rem;
             border-radius: 8px;
             font-family: monospace;
@@ -37,38 +44,276 @@
             display: inline-block;
             margin: 1rem 0;
             letter-spacing: 2px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .booking-details {
+            text-align: left;
+            margin-top: 2rem;
+            background: #f8fafc;
+            padding: 1.5rem;
+            border-radius: 8px;
+        }
+        
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            border-bottom: 1px dashed #e2e8f0;
+            padding-bottom: 0.5rem;
+        }
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .btn-pay {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-pay:hover {
+            background-color: #d69e2e;
         }
     </style>
 </head>
 <body>
 
+    <header class="main-header" style="position: relative;">
+        <div class="container">
+            <nav class="nav-flex">
+                <a href="index.html" class="logo">Fast<span>Boat</span></a>
+                <div class="nav-links">
+                    <a href="index.html">Beranda</a>
+                    <a href="schedule.html">Jadwal</a>
+                    <a href="my-tickets.html">Tiket Saya</a>
+                </div>
+            </nav>
+        </div>
+    </header>
+
     <div class="success-container">
-        <div class="success-card">
-            <div class="success-icon">
-                <i class="fas fa-check-circle"></i>
-            </div>
-            <h1 style="color: var(--primary-color);">Pemesanan Berhasil!</h1>
-            <p style="color: var(--text-light); margin: 1rem 0;">Terima kasih telah memesan. E-tiket Anda telah dikirim ke email.</p>
-            
-            <div>Kode Pesanan:</div>
-            <div class="order-id" id="order-code">...</div>
-            
-            <div style="margin-top: 2rem;">
-                <a href="index.html" class="btn-search" style="display: inline-flex;">Kembali ke Beranda</a>
+        <div class="success-card" id="detail-card">
+            <div style="color: #a0aec0;">
+                <i class="fas fa-spinner fa-spin fa-3x"></i>
+                <p style="margin-top: 1rem;">Memuat detail pesanan...</p>
             </div>
         </div>
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             const params = new URLSearchParams(window.location.search);
             const code = params.get('code');
-            if(code) {
-                document.getElementById('order-code').innerText = code;
+            
+            if(!code) {
+                window.location.href = 'my-tickets.html';
+                return;
+            }
+
+            try {
+                // Fetch Booking Details
+                const token = localStorage.getItem('authToken');
+                const response = await fetch('/api/my-bookings', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const bookings = await response.json();
+                const booking = bookings.find(b => b.booking_code === code);
+
+                if (!booking) throw new Error('Booking tidak ditemukan');
+
+                renderBookingDetail(booking);
+                
+                // If confirmed, trigger WhatsApp only once
+                if (booking.status === 'Confirmed') {
+                     fetch('/api/send-whatsapp-notification', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ bookingCode: code })
+                    }).catch(err => console.log('Notification skip:', err));
+                } else if (booking.status === 'Pending') {
+                    // Start Polling if pending (maybe webhook is slow)
+                    pollForConfirmation(code, token);
+                }
+
+            } catch (error) {
+                document.getElementById('detail-card').innerHTML = `
+                    <div class="status-icon icon-cancelled"><i class="fas fa-exclamation-circle"></i></div>
+                    <h2>Gagal Memuat Data</h2>
+                    <p>${error.message}</p>
+                    <a href="my-tickets.html" class="btn-search">Kembali</a>
+                `;
             }
         });
+
+        // Polling function to check if status changes from Pending to Confirmed
+        async function pollForConfirmation(code, token) {
+            let attempts = 0;
+            const maxAttempts = 5; // Try for 15 seconds (5 * 3s)
+            
+            // Show verification UI immediately
+            const card = document.getElementById('detail-card');
+            // Only overwrite if it's currently showing "Menunggu Pembayaran"
+            if (card.querySelector('.icon-pending')) {
+                card.innerHTML = `
+                    <div class="status-icon icon-pending"><i class="fas fa-sync fa-spin"></i></div>
+                    <h2 style="color:var(--text); margin:1rem 0;">Memverifikasi Pembayaran...</h2>
+                    <p style="color:var(--text-light);">Mohon tunggu sebentar, sistem sedang mengecek status pembayaran Anda.</p>
+                `;
+            }
+
+            const interval = setInterval(async () => {
+                attempts++;
+                try {
+                    // Force check status from Midtrans
+                    const response = await fetch(`/api/bookings/${code}/check-status`);
+                    const result = await response.json();
+                    
+                    if (result && result.status === 'Confirmed') {
+                        clearInterval(interval);
+                        // Re-fetch full booking details to render
+                        const bookingRes = await fetch('/api/my-bookings', {
+                             headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        const bookings = await bookingRes.json();
+                        const booking = bookings.find(b => b.booking_code === code);
+                        
+                        renderBookingDetail(booking);
+                        
+                        // Trigger WA
+                        fetch('/api/send-whatsapp-notification', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ bookingCode: code })
+                        }).catch(err => console.log('Notification skip:', err));
+                    } else if (attempts >= maxAttempts) {
+                        clearInterval(interval);
+                        // Reload page logic or show button to re-check
+                        const card = document.getElementById('detail-card');
+                         if (card.querySelector('.icon-pending')) {
+                            // Add a explicit check button
+                            const btnCheck = document.createElement('div');
+                            btnCheck.innerHTML = `<button onclick="pollForConfirmation('${code}', '${token}')" class="btn-search" style="margin-top:10px; background:var(--primary-color); color:white;">Cek Status Lagi</button>`;
+                            card.appendChild(btnCheck);
+                            
+                            // Revert text
+                            card.querySelector('h2').innerText = 'Menunggu Pembayaran';
+                            card.querySelector('p').innerText = 'Pembayaran belum terkonfirmasi otomatis. Silakan cek lagi.';
+                         }
+                    }
+                } catch (e) {
+                    console.error('Polling error:', e);
+                }
+            }, 3000);
+        }
+
+        function renderBookingDetail(booking) {
+            const card = document.getElementById('detail-card');
+            let icon, title, message, actionBtn;
+
+            if (booking.status === 'Confirmed') {
+                icon = '<div class="status-icon icon-success"><i class="fas fa-check-circle"></i></div>';
+                title = 'Pemesanan Berhasil!';
+                message = 'Terima kasih telah memesan. E-tiket Anda telah dikirim ke email.';
+                actionBtn = `<a href="my-tickets.html" class="btn-search" style="display:inline-flex; align-items:center; gap:8px;"><i class="fas fa-ticket-alt"></i> Lihat di Tiket Saya</a>`;
+            } else if (booking.status === 'Pending') {
+                icon = '<div class="status-icon icon-pending"><i class="fas fa-clock"></i></div>';
+                title = 'Menunggu Pembayaran';
+                message = 'Silakan selesaikan pembayaran Anda sebelum batas waktu berakhir.';
+                actionBtn = `
+                    <button class="btn-pay" onclick="payNow('${booking.booking_code}', ${booking.total_price || booking.price || 150000}, '${booking.passenger_name}', '${booking.passenger_email}', '${booking.passenger_phone}')">
+                        <i class="fas fa-credit-card"></i> Bayar Sekarang
+                    </button>
+                    <div style="margin-top:1rem;"><a href="my-tickets.html" style="color:var(--primary-color);">Kembali ke Tiket Saya</a></div>
+                `;
+            } else {
+                 icon = '<div class="status-icon icon-cancelled"><i class="fas fa-times-circle"></i></div>';
+                 title = 'Pesanan Dibatalkan';
+                 message = 'Pesanan ini telah dibatalkan atau kedaluwarsa.';
+                 actionBtn = `<a href="index.html" class="btn-search">Pesan Ulang</a>`;
+            }
+
+            const date = new Date(booking.travel_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const total = new Intl.NumberFormat('id-ID').format(booking.total_price || 150000);
+
+            card.innerHTML = `
+                ${icon}
+                <h1 style="color: var(--primary-color);">${title}</h1>
+                <p style="color: var(--text-light); margin: 1rem 0;">${message}</p>
+                
+                <div>Kode Pesanan:</div>
+                <div class="order-id">${booking.booking_code}</div>
+
+                <div class="booking-details">
+                    <div class="detail-row"><span>Rute:</span> <strong>${booking.origin} → ${booking.destination}</strong></div>
+                    <div class="detail-row"><span>Tanggal:</span> <strong>${date}</strong></div>
+                    <div class="detail-row"><span>Jam:</span> <strong>${booking.departure_time}</strong></div>
+                    <div class="detail-row"><span>Kapal:</span> <strong>${booking.ship_name}</strong></div>
+                    <div class="detail-row"><span>Passenger:</span> <strong>${booking.passenger_name}</strong></div>
+                    <div class="detail-row"><span>Penumpang:</span> <strong>${booking.pax || 1} Orang</strong></div>
+                    ${booking.admin_fee > 0 ? `<div class="detail-row"><span>Biaya Layanan:</span> <strong>Rp ${new Intl.NumberFormat('id-ID').format(booking.admin_fee)}</strong></div>` : ''}
+                    <div class="detail-row" style="border-top:2px solid #e2e8f0; padding-top:0.5rem; margin-top:0.5rem; font-size:1.1rem;">
+                        <span>Total:</span> <strong style="color:var(--primary-color);">Rp ${total}</strong>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 2rem;">
+                    ${actionBtn}
+                </div>
+            `;
+        }
+
+        async function payNow(code, amount, name, email, phone) {
+            const btn = document.querySelector('.btn-pay');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+            btn.disabled = true;
+
+            try {
+                 const chargeResponse = await fetch('/api/payment/charge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        orderId: code,
+                        amount: amount,
+                        customer: { name, email, phone }
+                    })
+                });
+                
+                const chargeResult = await chargeResponse.json();
+                
+                if (!chargeResponse.ok || !chargeResult.token) throw new Error(chargeResult.error || 'Gagal token');
+
+                window.snap.pay(chargeResult.token, {
+                    onSuccess: function(result) {
+                        window.location.reload(); 
+                    },
+                    onPending: function(result) {
+                        window.location.reload(); 
+                    },
+                    onError: function(result) {
+                        alert('Pembayaran gagal');
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    },
+                    onClose: function() {
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    }
+                });
+            } catch (err) {
+                alert('Error: ' + err.message);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
     </script>
-
-
 </body>
 </html>

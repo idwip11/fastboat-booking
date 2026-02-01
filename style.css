@@ -324,6 +324,110 @@ button {
     color: var(--primary-color);
 }
 
+/* Transport Info Bar */
+.transport-bar {
+    background-color: var(--primary-color);
+    color: var(--white);
+    padding: 1rem 0;
+    margin-top: -1px; /* seamless connection */
+    position: relative;
+    z-index: 20;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.transport-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    text-align: center;
+}
+
+.transport-content p {
+    font-size: 1.05rem;
+    font-weight: 500;
+}
+
+.btn-transport {
+    background-color: var(--secondary-color);
+    color: var(--white);
+    padding: 0.5rem 1.2rem;
+    border-radius: 50px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: var(--transition);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.btn-transport:hover {
+    background-color: #0091ca;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+/* Tourism Section */
+.tourism-section {
+    padding: 6rem 0;
+    background-color: #f1f5f9;
+}
+
+.tourism-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2.5rem;
+    margin-top: 3rem;
+}
+
+.destination-card {
+    background: var(--white);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: var(--transition);
+    border: 1px solid rgba(0,0,0,0.05);
+}
+
+.destination-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-lg);
+}
+
+.card-image {
+    height: 220px;
+    background-color: #cbd5e1;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+
+/* Placeholders for images using CSS gradients for now */
+.kenawa-bg { background-image: linear-gradient(135deg, #a7f3d0 0%, #059669 100%); }
+.mandalika-bg { background-image: linear-gradient(135deg, #bae6fd 0%, #0284c7 100%); }
+.whaleshark-bg { background-image: linear-gradient(135deg, #c7d2fe 0%, #4f46e5 100%); }
+
+.card-content {
+    padding: 2rem;
+}
+
+.card-content h3 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    margin-bottom: 0.75rem;
+    color: var(--primary-color);
+    letter-spacing: -0.5px;
+}
+
+.card-content p {
+    font-size: 1rem;
+    color: var(--text-light);
+    line-height: 1.6;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     .nav-links {

@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Midtrans Snap -->
+    <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="Mid-client-2FHPkMygX6lJkD7E"></script>
     <style>
         .split-layout {
             display: grid;
@@ -176,7 +178,7 @@
                     <a href="index.html">Beranda</a>
                     <a href="schedule.html">Jadwal</a>
                     <a href="my-tickets.html">Tiket Saya</a>
-                    <a href="#">Hubungi Kami</a>
+                    <a href="contact.html">Hubungi Kami</a>
                     <div id="auth-menu">
                         <a href="login.html" class="btn-nav-login" id="loginBtn"><i class="fas fa-user"></i> Masuk</a>
                     </div>
@@ -387,10 +389,15 @@
                         <span>Harga Satuan</span>
                         <span>${new Intl.NumberFormat('id-ID').format(bookingData.price)}</span>
                     </div>
+
+                    <div class="summary-row">
+                        <span>Biaya Layanan (4%)</span>
+                        <span style="color:var(--text-light);">${new Intl.NumberFormat('id-ID').format(totalPrice * 0.04)}</span>
+                    </div>
                     
                     <div class="summary-row total-row">
                         <span>Total Pembayaran</span>
-                        <span>${new Intl.NumberFormat('id-ID').format(totalPrice)}</span>
+                        <span>${new Intl.NumberFormat('id-ID').format(totalPrice + (totalPrice * 0.04))}</span>
                     </div>
                 `;
                 
@@ -491,47 +498,123 @@
             }
         }
 
-        function processBooking() {
+        async function processBooking() {
             const form = document.getElementById('bookingForm');
-            if(form.reportValidity()) {
-                const btn = document.querySelector('.btn-confirm');
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
-                btn.disabled = true;
+            if(!form.reportValidity()) return;
+            
+            const btn = document.querySelector('.btn-confirm');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+            btn.disabled = true;
 
-                // Collect Booker Data
-                const bookerName = document.getElementById('booker-name').value;
-                const bookerEmail = document.getElementById('booker-email').value;
-                const bookerPhone = document.getElementById('booker-phone').value;
-                const bookerId = document.getElementById('booker-id').value;
-                const whatsappNotify = document.getElementById('whatsapp-notify').checked;
-                const specialRequest = document.getElementById('special-request').value;
+            // Collect Booker Data
+            const bookerName = document.getElementById('booker-name').value;
+            const bookerEmail = document.getElementById('booker-email').value;
+            const bookerPhone = document.getElementById('booker-phone').value;
+            const bookerId = document.getElementById('booker-id').value;
+            const whatsappNotify = document.getElementById('whatsapp-notify').checked;
+            const specialRequest = document.getElementById('special-request').value;
+            
+            // Collect Passenger Data
+            const quantity = parseInt(bookingData.quantity) || 1;
+            const passengers = [];
+            
+            for (let i = 1; i <= quantity; i++) {
+                const title = document.querySelector(`[name="title_${i}"]`).value;
+                const name = document.querySelector(`[name="name_${i}"]`).value;
+                passengers.push({ title, name });
+            }
+            
+            // Step 1: Create Booking in Database
+            const subtotal = (parseInt(bookingData.price) || 150000) * quantity;
+            const adminFee = subtotal * 0.04;
+            const finalTotal = subtotal + adminFee;
+
+            const payload = {
+                scheduleId: bookingData.scheduleId,
+                travelDate: bookingData.date,
+                name: bookerName,
+                email: bookerEmail,
+                phone: bookerPhone,
+                pax: quantity,
+                whatsapp: whatsappNotify,
+                specialRequest: specialRequest,
+                passengers: passengers,
+                adminFee: adminFee, // Send fee to backend
+                totalPrice: finalTotal // Send calculated total
+            };
+
+            try {
+                const token = localStorage.getItem('authToken');
                 
-                // Collect Passenger Data
-                const quantity = parseInt(bookingData.quantity) || 1;
-                const passengers = [];
+                // Create booking
+                const bookingResponse = await fetch('/api/bookings', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(payload)
+                });
                 
-                for (let i = 1; i <= quantity; i++) {
-                    const title = document.querySelector(`[name="title_${i}"]`).value;
-                    const name = document.querySelector(`[name="name_${i}"]`).value;
-                    passengers.push({ title, name });
+                const bookingResult = await bookingResponse.json();
+                
+                if (!bookingResponse.ok) {
+                    throw new Error(bookingResult.error || 'Gagal membuat booking');
                 }
                 
-                // Prepare API Payload
-                const payload = {
-                    scheduleId: bookingData.scheduleId,
-                    name: bookerName,
-                    email: bookerEmail,
-                    phone: bookerPhone,
-                    id: bookerId,
-                    pax: quantity,
-                    whatsapp: whatsappNotify,
-                    specialRequest: specialRequest,
-                    passengers: passengers
-                };
-
-                // Save to localStorage and redirect to payment page
-                localStorage.setItem('paymentData', JSON.stringify(payload));
-                window.location.href = 'payment.html';
+                const bookingCode = bookingResult.bookingCode;
+                console.log('Booking created:', bookingCode);
+                
+                // Step 2: Get Midtrans Payment Token
+                
+                const chargeResponse = await fetch('/api/payment/charge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        orderId: bookingCode,
+                        amount: finalTotal, // Use Final Total including fee
+                        customer: {
+                            name: bookerName,
+                            email: bookerEmail,
+                            phone: bookerPhone
+                        }
+                    })
+                });
+                
+                const chargeResult = await chargeResponse.json();
+                
+                if (!chargeResponse.ok || !chargeResult.token) {
+                    throw new Error(chargeResult.error || 'Gagal mendapatkan token pembayaran');
+                }
+                
+                // Step 3: Open Midtrans Snap Popup
+                window.snap.pay(chargeResult.token, {
+                    onSuccess: function(result) {
+                        console.log('Payment success:', result);
+                        window.location.href = `success.html?code=${bookingCode}`;
+                    },
+                    onPending: function(result) {
+                        console.log('Payment pending:', result);
+                        window.location.href = `my-tickets.html`;
+                    },
+                    onError: function(result) {
+                        console.error('Payment error:', result);
+                        alert('Pembayaran gagal. Silakan coba lagi.');
+                        btn.innerHTML = 'Konfirmasi & Bayar';
+                        btn.disabled = false;
+                    },
+                    onClose: function() {
+                        console.log('Payment popup closed');
+                        btn.innerHTML = 'Konfirmasi & Bayar';
+                        btn.disabled = false;
+                    }
+                });
+                
+            } catch (error) {
+                console.error('Booking/Payment Error:', error);
+                alert(error.message || 'Terjadi kesalahan. Silakan coba lagi.');
+                btn.innerHTML = 'Konfirmasi & Bayar';
+                btn.disabled = false;
             }
         }
 
